@@ -28,7 +28,7 @@ export const Navbar: React.FC<Props> = ({
   };
 
   return (
-    <header className="bg-charcoal-900/75 backdrop-blur-xl h-16 sticky top-0 z-40 px-4 flex items-center justify-between shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)] relative">
+    <header className="sticky top-0 z-40 h-16 px-4 bg-charcoal-900/95 backdrop-blur-xl flex items-center justify-between shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)]">
       {/* Subtle gradient bottom hairline */}
       <div className="absolute bottom-0 inset-x-0 h-px hairline-gradient pointer-events-none" />
 
