@@ -4,7 +4,9 @@ import {
   BellOff,
   Check,
   Clock,
+  Crosshair,
   Droplets,
+  HeartPulse,
   Plus,
   SkipForward,
   Trash2,
@@ -41,224 +43,556 @@ interface BottleSvgProps {
   percent: number;
   size: 'sm' | 'lg';
   uidSuffix: string;
+  showOrgans?: boolean;
+  showJoints?: boolean;
 }
 
-const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix }) => {
+const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
+  percent,
+  size,
+  uidSuffix,
+  showOrgans = true,
+  showJoints = false,
+}) => {
   const clamped = Math.max(0, Math.min(100, percent));
-  // Neon bodybuilder silhouette spans y=20 (hair crown) down to y=236 (feet) -> 216px fill range
-  const bodyTop = 20;
-  const bodyBottom = 236;
+  // True 8-heads-tall athletic male human proportions (crown y=18 to soles y=385 -> 367px fill range)
+  const bodyTop = 18;
+  const bodyBottom = 385;
   const maxLiquidHeight = bodyBottom - bodyTop;
   const liquidTopY = bodyBottom - (clamped / 100) * maxLiquidHeight;
-  const clipId = `neon-bb-clip-${uidSuffix}`;
+  const clipId = `human-bb-clip-${uidSuffix}`;
   const gradId = `water-grad-${uidSuffix}`;
   const glowId = `neon-glow-${uidSuffix}`;
+  const skinGradId = `body-shade-${uidSuffix}`;
 
-  const w = size === 'lg' ? 210 : 108;
-  const h = size === 'lg' ? 248 : 128;
+  const w = size === 'lg' ? 240 : 108;
+  const h = size === 'lg' ? 390 : 176;
 
-  // Original bold double-bicep bodybuilder silhouette inspired by electric-blue neon line art (viewBox 220x250)
-  const bbPath = [
-    // Stylized hair crown → right side head → ear → strong chiseled jaw
-    'M110 20 C118 19 124 23 125 30 C127 32 128 36 125 40 C124 46 121 53 117 58',
-    // Thick right neck & trap slope → right rounded deltoid shoulder
-    'L119 63 C128 65 136 68 143 66 C152 63 160 66 164 73',
-    // Wide flared right arm out to elbow → arched forearm up to inward-turned clenched fist
-    'L172 64 C174 52 170 40 162 34 C159 29 151 28 146 32 C142 36 143 43 149 46',
-    'C152 46 155 44 157 42 C161 48 163 55 162 63',
-    // Right outer arm elbow sweep back along lower triceps & peaked bicep to armpit
-    'C172 64 181 74 181 86 C177 93 163 97 148 93 C144 96 140 100 137 104',
-    // Wide sweeping right latissimus dorsi tapering sharply into tight waist
-    'C140 112 136 122 129 130 C127 136 126 143 127 148',
-    // Right posing trunks flare → wide powerful quad sweep → knee → sculpted calf → planted foot
-    'L134 160 C141 174 142 190 136 202 L139 216 C140 223 143 228 148 232',
-    'C151 236 145 239 138 237 C132 235 129 229 127 222 C123 213 120 205 117 194',
-    'C115 184 114 176 112 169 L110 166',
-    // Mirror left leg, calf, knee, quad sweep & left posing trunks
-    'L108 169 C106 176 105 184 103 194 C100 205 97 213 93 222',
-    'C91 229 88 235 82 237 C75 239 69 236 72 232 C77 228 80 223 81 216',
-    'L84 202 C78 190 79 174 86 160 L93 148',
-    // Left tight waist → wide flaring latissimus dorsi → armpit
-    'C94 143 93 136 91 130 C84 122 80 112 83 104 C80 100 76 96 72 93',
-    // Wide flared left arm out to elbow → arched forearm up to inward-turned clenched fist
-    'C57 97 43 93 39 86 C39 74 48 64 58 63 C57 55 59 48 63 42',
-    'C65 44 68 46 71 46 C77 43 78 36 74 32 C69 28 61 29 58 34',
-    'C50 40 46 52 48 64 L56 73 C60 66 68 63 77 66 C84 68 92 65 101 63',
-    // Left neck & jaw → ear → hair spike crown
-    'L103 58 C99 53 96 46 95 40 C92 36 93 32 95 30 C96 23 102 19 110 20 Z',
+  // Anatomically proportioned front double-bicep human bodybuilder (midline x=130, viewBox 260x424)
+  // Crotch sits at y=205 (~50% height), knees at y=285 (~73%), ankles at y=362 (~94%)
+  const humanPath = [
+    // Hair crown → viewer's right temple → ear (brow-to-nose height) → jaw junction → neck
+    'M130 18 C141 18 147 24 147 35 C150 35 151 42 148 49 C146 55 142 61 140 65',
+    'C140 72 142 78 147 81',
+    // Right trapezius slope → acromion → fuller rounded deltoid cap
+    'C156 81 167 83 176 87',
+    // Smooth deltoid-to-bicep peak → inner elbow (antecubital fossa) → forearm flexor belly → wrist
+    'C183 84 189 82 195 79 C203 75 211 78 215 86',
+    'C212 75 206 64 202 53',
+    // Right sculpted clenched fist (angled knuckles + thumb pad) → outer wrist
+    'C197 52 192 49 190 44 C189 39 191 34 196 32 C202 30 207 32 209 37 C211 42 210 48 208 53',
+    // Outer forearm (brachioradialis) → elbow olecranon → lower triceps → armpit
+    'C217 65 224 78 227 94 C228 103 223 111 212 113 C199 115 184 114 172 114',
+    // Right latissimus dorsi taper → external oblique → iliac crest / posing trunks hip
+    'C172 128 166 143 159 156 C162 165 162 174 160 181 C163 189 166 198 166 207',
+    // Right thigh (vastus lateralis sweep) → knee joint → calf (lateral gastrocnemius) → ankle
+    'C171 224 172 246 167 265 C165 274 164 282 165 289',
+    'C168 302 168 320 164 338 C162 350 162 359 163 365',
+    // Right foot angled slightly outward (~15°) → heel → arch → inner ankle (medial malleolus higher)
+    'C166 371 175 375 180 378 C184 381 180 385 170 385 C160 385 153 383 150 381',
+    'C149 375 150 368 151 360',
+    // Inner calf (medial gastrocnemius) → inner knee → inner thigh (VMO + adductors) → pubic symphysis
+    'C147 346 145 326 148 310 C149 299 149 289 147 281',
+    'C143 266 139 242 136 218 C134 211 132 206 130 205',
+    // Mirror viewer's left: inner thigh → knee → calf → inner ankle
+    'C128 206 126 211 124 218 C121 242 117 266 113 281',
+    'C111 289 111 299 112 310 C115 326 113 346 109 360',
+    // Left foot → outer ankle (lateral malleolus lower)
+    'C110 368 111 375 110 381 C107 383 100 385 90 385 C80 385 76 381 80 378',
+    'C85 375 94 371 97 365',
+    // Left outer calf → outer knee → outer thigh (vastus lateralis) → hip
+    'C98 359 98 350 96 338 C92 320 92 302 95 289',
+    'C96 282 95 274 93 265 C88 246 89 224 94 207',
+    // Left posing trunks hip → external oblique → latissimus dorsi → armpit
+    'C94 198 97 189 100 181 C98 174 98 165 101 156 C94 143 88 128 88 114',
+    // Left triceps → elbow olecranon → outer forearm → outer wrist
+    'C76 114 61 115 48 113 C37 111 32 103 33 94 C36 78 43 65 51 53',
+    // Left sculpted clenched fist → inner wrist
+    'C52 48 51 42 53 37 C55 32 60 30 66 32 C71 34 73 39 72 44 C70 49 65 52 60 53',
+    // Left inner forearm → antecubital crease → peaked bicep → fuller deltoid → trapezius → neck → left ear & head
+    'C54 64 48 75 45 86 C49 78 57 75 65 79 C71 82 77 84 84 87',
+    'C93 83 104 81 113 81 C118 78 120 72 120 65',
+    'C118 61 114 55 112 49 C109 42 110 35 113 35 C113 24 119 18 130 18 Z',
   ].join(' ');
+
+  const anatomicalJoints: Array<{
+    x: number;
+    y: number;
+    label?: string;
+    labelX?: number;
+    labelY?: number;
+    anchor?: 'start' | 'end';
+  }> = [
+    { x: 86, y: 100 },
+    { x: 174, y: 100, label: 'Shoulder', labelX: 254, labelY: 132, anchor: 'end' },
+    { x: 39, y: 97, label: 'Elbow', labelX: 6, labelY: 74, anchor: 'start' },
+    { x: 221, y: 97 },
+    { x: 55, y: 53, label: 'Wrist', labelX: 6, labelY: 50, anchor: 'start' },
+    { x: 205, y: 53 },
+    { x: 103, y: 196, label: 'Hip', labelX: 48, labelY: 196, anchor: 'end' },
+    { x: 157, y: 196 },
+    { x: 104, y: 286, label: 'Knee', labelX: 48, labelY: 286, anchor: 'end' },
+    { x: 156, y: 286 },
+    { x: 103, y: 363, label: 'Ankle', labelX: 48, labelY: 363, anchor: 'end' },
+    { x: 157, y: 363 },
+  ];
+
+  // Subtle ambient glow reacts to hydration level
+  const hydrationOpacity = 0.25 + (clamped / 100) * 0.7;
 
   return (
     <svg
       width={w}
       height={h}
-      viewBox="0 0 220 250"
+      viewBox="0 0 260 424"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="drop-shadow-[0_0_22px_rgba(56,189,248,0.55)]"
+      className="drop-shadow-[0_0_24px_rgba(56,189,248,0.48)]"
+      role="img"
+      aria-label={`Human bodybuilder hydration tracker at ${Math.round(clamped)}%`}
     >
       <defs>
         <clipPath id={clipId}>
-          <path d={bbPath} />
+          <path d={humanPath} />
         </clipPath>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.95" />
-          <stop offset="32%" stopColor="#38bdf8" stopOpacity="0.96" />
-          <stop offset="72%" stopColor="#0284c7" stopOpacity="0.97" />
-          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.98" />
+          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.88" />
+          <stop offset="28%" stopColor="#38bdf8" stopOpacity="0.84" />
+          <stop offset="68%" stopColor="#0284c7" stopOpacity="0.86" />
+          <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0.92" />
+        </linearGradient>
+        <linearGradient id={skinGradId} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#0c1929" />
+          <stop offset="28%" stopColor="#12263f" />
+          <stop offset="50%" stopColor="#173252" />
+          <stop offset="72%" stopColor="#12263f" />
+          <stop offset="100%" stopColor="#0a1524" />
         </linearGradient>
         <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <feGaussianBlur stdDeviation="2.1" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <radialGradient id={`aura-${uidSuffix}`} cx="50%" cy="48%" r="48%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.22" />
+        <radialGradient id={`aura-${uidSuffix}`} cx="50%" cy="46%" r="50%">
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
+          <stop offset="65%" stopColor="#0284c7" stopOpacity="0.06" />
           <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Ambient electric blue aura */}
-      <ellipse cx="110" cy="128" rx="92" ry="104" fill={`url(#aura-${uidSuffix})`} />
+      {/* Ambient halo & subtle floor shadow beneath planted feet */}
+      <ellipse cx="130" cy="198" rx="108" ry="178" fill={`url(#aura-${uidSuffix})`} />
+      <ellipse cx="130" cy="388" rx="64" ry="6" fill="rgba(56, 189, 248, 0.24)" />
 
-      {/* Outer subtle neon lightning arcs near waist/lats (visible when hydrated) */}
-      {clamped >= 25 && (
-        <g stroke="#7dd3fc" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.72" filter={`url(#${glowId})`}>
-          <path d="M74 114 L64 123 L69 128 L57 139 L61 143 L49 154" />
-          <path d="M146 114 L156 123 L151 128 L161 139 L157 144 L167 153" />
-        </g>
-      )}
+      {/* Grounded anatomical base figure with subtle bilateral muscle volume shading */}
+      <path d={humanPath} fill={`url(#${skinGradId})`} />
 
-      {/* Dark body base fill */}
-      <path d={bbPath} fill="rgba(5, 10, 18, 0.9)" />
-
-      {/* Clipped Animated Water Liquid filling feet → head */}
+      {/* Clipped Liquid Fill + Muscular Shading + Internal Organs */}
       <g clipPath={`url(#${clipId})`}>
+        {/* Animated water liquid rising from soles (y=385) up to crown (y=18) */}
         <g
           style={{
             transform: `translateY(${liquidTopY}px)`,
             transition: 'transform 750ms cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
-          {/* Back electric cyan wave */}
+          {/* Back translucent cyan wave */}
           <g className="animate-wave-slow">
             <path
-              d="M0 4 Q55 -9 110 4 T220 4 T330 4 T440 4 V255 H0 Z"
-              fill="rgba(56, 189, 248, 0.45)"
+              d="M0 3 Q65 -8 130 3 T260 3 T390 3 T520 3 V395 H0 Z"
+              fill="rgba(56, 189, 248, 0.38)"
             />
           </g>
-          {/* Front bold blue-white liquid wave */}
+          {/* Front bright blue liquid wave */}
           <g className="animate-wave-fast">
             <path
-              d="M0 7 Q55 18 110 7 T220 7 T330 7 T440 7 V255 H0 Z"
+              d="M0 6 Q65 15 130 6 T260 6 T390 6 T520 6 V395 H0 Z"
               fill={`url(#${gradId})`}
             />
           </g>
-          {/* Rising bubbles inside the water */}
-          {clamped > 5 && (
+          {/* Rising hydration bubbles */}
+          {clamped > 4 && (
             <>
-              <circle cx="88" cy="44" r="3.4" fill="rgba(240,249,255,0.9)" className="animate-bubble" />
+              <circle cx="114" cy="40" r="3" fill="rgba(240,249,255,0.85)" className="animate-bubble" />
               <circle
-                cx="124"
-                cy="64"
-                r="2.8"
-                fill="rgba(224,242,254,0.85)"
+                cx="146"
+                cy="66"
+                r="2.4"
+                fill="rgba(224,242,254,0.8)"
                 className="animate-bubble"
-                style={{ animationDelay: '0.7s' }}
+                style={{ animationDelay: '0.8s' }}
               />
               <circle
-                cx="106"
-                cy="30"
-                r="2.4"
+                cx="130"
+                cy="24"
+                r="2"
                 fill="rgba(240,249,255,0.8)"
                 className="animate-bubble"
-                style={{ animationDelay: '1.5s' }}
+                style={{ animationDelay: '1.6s' }}
               />
             </>
           )}
         </g>
 
-        {/* Crisp electric white-blue anatomical line art (always sharp above liquid!) */}
-        <g stroke="#e0f2fe" strokeLinecap="round" strokeLinejoin="round" opacity="0.9">
-          {/* Hair & intense brow/eyes/nose */}
-          <path d="M97 30 Q105 24 114 27 Q120 25 123 30" strokeWidth="1.8" />
-          <path d="M101 38 L107 40 M119 38 L113 40" strokeWidth="1.8" />
-          <path d="M108 42 L107 48 L112 49" strokeWidth="1.3" />
-          <path d="M104 53 Q110 55 116 53" strokeWidth="1.3" />
+        {/* Posing Trunks / Compression Shorts (sheer when Organs view is active so bladder/colon stay crisp) */}
+        <path
+          d="M96 178 Q130 186 164 178 L167 207 Q152 214 139 216 L130 205 L121 216 Q108 214 93 207 Z"
+          fill="rgba(8, 22, 42, 0.52)"
+          stroke="#7dd3fc"
+          strokeWidth="1.2"
+          opacity={showOrgans && size === 'lg' ? 0.36 : 0.78}
+        />
 
-          {/* Traps & Collarbones */}
-          <path d="M91 71 Q101 66 110 73 Q119 66 129 71" strokeWidth="1.7" />
-          <path d="M101 58 Q103 65 107 69 M119 58 Q117 65 113 69" strokeWidth="1.4" />
+        {/* ===== ACCURATE INTERNAL HUMAN ORGANS LAYER ===== */}
+        {/* Shown in true anatomical orientation: viewer's LEFT = person's RIGHT, viewer's RIGHT = person's LEFT */}
+        {showOrgans && (
+          <g opacity={size === 'lg' ? 0.92 : 0.65}>
+            {/* Trachea (cartilage rings) & Primary Bronchi */}
+            <g stroke="#bae6fd" strokeWidth="1.3" strokeLinecap="round" fill="none" opacity="0.88">
+              <path d="M128 70 L128 96 M132 70 L132 96" />
+              <line x1="127.5" y1="74" x2="132.5" y2="74" strokeWidth="0.9" />
+              <line x1="127.5" y1="78" x2="132.5" y2="78" strokeWidth="0.9" />
+              <line x1="127.5" y1="82" x2="132.5" y2="82" strokeWidth="0.9" />
+              <line x1="127.5" y1="86" x2="132.5" y2="86" strokeWidth="0.9" />
+              <line x1="127.5" y1="90" x2="132.5" y2="90" strokeWidth="0.9" />
+              {/* Carina bifurcation into bronchi */}
+              <path d="M128 96 Q121 100 116 107" strokeWidth="1.2" />
+              <path d="M132 96 Q139 100 144 107" strokeWidth="1.2" />
+            </g>
 
-          {/* Deep sculpted Pectoral Chest Plates */}
-          <path d="M80 82 Q92 97 109 88" strokeWidth="2.3" />
-          <path d="M140 82 Q128 97 111 88" strokeWidth="2.3" />
-          <line x1="110" y1="76" x2="110" y2="128" strokeWidth="1.6" opacity="0.7" />
+            {/* Right Lung (viewer's LEFT — broader, 3 lobes) */}
+            <path
+              d="M125 94 C118 91 109 94 105 104 C101 114 100 126 103 134 C108 135 117 133 124 130 C125 120 126 104 125 94 Z"
+              fill="rgba(125, 211, 252, 0.34)"
+              stroke="#7dd3fc"
+              strokeWidth="1.2"
+            />
+            {/* Right Lung fissures & bronchial twigs */}
+            {size === 'lg' && (
+              <g stroke="#bae6fd" strokeWidth="0.7" opacity="0.55" fill="none">
+                <path d="M104 115 Q114 117 124 115" />
+                <path d="M104 128 Q114 122 124 116" />
+                <path d="M116 107 L110 112 M116 107 L114 118 M116 107 L120 124" />
+              </g>
+            )}
 
-          {/* Serratus / Rib arcs */}
-          <path d="M87 99 Q93 102 98 100 M91 107 Q96 109 100 107" strokeWidth="1.4" opacity="0.8" />
-          <path d="M133 99 Q127 102 122 100 M129 107 Q124 109 120 107" strokeWidth="1.4" opacity="0.8" />
+            {/* Left Lung (viewer's RIGHT — slightly narrower with cardiac notch, 2 lobes) */}
+            <path
+              d="M135 94 C142 91 151 94 155 104 C159 114 160 126 157 135 C151 135 144 133 141 130 C143 124 143 116 138 112 C135 108 134 100 135 94 Z"
+              fill="rgba(125, 211, 252, 0.34)"
+              stroke="#7dd3fc"
+              strokeWidth="1.2"
+            />
+            {size === 'lg' && (
+              <g stroke="#bae6fd" strokeWidth="0.7" opacity="0.55" fill="none">
+                <path d="M156 112 Q148 122 142 130" />
+                <path d="M144 107 L150 112 M144 107 L148 121" />
+              </g>
+            )}
 
-          {/* 6-Pack Abs & Oblique V-taper */}
-          <path d="M99 102 Q105 106 109 102 Q115 106 121 102" strokeWidth="1.7" />
-          <path d="M100 113 Q105 117 109 113 Q115 117 120 113" strokeWidth="1.7" />
-          <path d="M101 124 Q105 127 109 124 Q115 127 119 124" strokeWidth="1.6" />
-          <path d="M91 112 Q95 124 98 134" strokeWidth="1.4" opacity="0.75" />
-          <path d="M129 112 Q125 124 122 134" strokeWidth="1.4" opacity="0.75" />
+            {/* Heart (mediastinum, apex pointing down & to viewer's RIGHT = anatomical left) */}
+            <g className="animate-heartbeat">
+              {/* Superior vena cava & Aortic arch */}
+              <path
+                d="M127 109 L127 102 M131 107 C131 100 138 100 138 106"
+                stroke="#fda4af"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M130 109 C125 108 122 114 124 121 C126 127 134 131 140 132 C142 126 143 118 140 112 C138 109 134 108 130 109 Z"
+                fill="rgba(244, 63, 94, 0.62)"
+                stroke="#fda4af"
+                strokeWidth="1.2"
+              />
+              <path d="M128 113 Q133 119 138 127" stroke="#ffe4e6" strokeWidth="0.8" opacity="0.7" fill="none" />
+            </g>
 
-          {/* Peaked Bicep & Forearm muscle cuts */}
-          <path d="M55 77 Q66 70 76 78" strokeWidth="1.8" />
-          <path d="M51 86 Q61 91 71 86" strokeWidth="1.4" opacity="0.8" />
-          <path d="M165 77 Q154 70 144 78" strokeWidth="1.8" />
-          <path d="M169 86 Q159 91 149 86" strokeWidth="1.4" opacity="0.8" />
+            {/* Diaphragm dome (right dome slightly higher over liver) */}
+            <path
+              d="M101 135 Q116 129 130 135 Q145 131 158 136"
+              stroke="#93c5fd"
+              strokeWidth="1.2"
+              fill="none"
+              opacity="0.7"
+            />
 
-          {/* Fists knuckle lines */}
-          <path d="M62 35 L69 39 M158 35 L151 39" strokeWidth="1.4" />
+            {/* Liver (anatomical RIGHT = viewer's LEFT) */}
+            <path
+              d="M102 138 C111 134 127 135 135 140 C130 146 120 151 112 155 C106 158 101 152 102 138 Z"
+              fill="rgba(217, 119, 6, 0.42)"
+              stroke="#fcd34d"
+              strokeWidth="1.1"
+            />
+            {/* Gallbladder hint tucked below liver */}
+            {size === 'lg' && (
+              <ellipse cx="115" cy="153.5" rx="2.6" ry="3.8" fill="rgba(52, 211, 153, 0.55)" stroke="#6ee7b7" strokeWidth="0.8" />
+            )}
 
-          {/* Athletic Posing Trunks waistband + emblem */}
-          <path d="M92 142 Q110 148 128 142" strokeWidth="2.4" />
-          <path d="M91 148 Q110 154 129 148" strokeWidth="1.9" />
-          <ellipse cx="110" cy="148" rx="6" ry="3.2" fill="#0ea5e9" stroke="#e0f2fe" strokeWidth="1.4" />
-          <path d="M88 158 Q101 164 110 166 Q119 164 132 158" strokeWidth="1.7" />
+            {/* Spleen (anatomical LEFT = viewer's RIGHT, lateral to stomach) */}
+            {size === 'lg' && (
+              <ellipse
+                cx="154"
+                cy="146"
+                rx="3.4"
+                ry="6"
+                fill="rgba(168, 85, 247, 0.42)"
+                stroke="#d8b4fe"
+                strokeWidth="0.9"
+              />
+            )}
 
-          {/* Quad lightning-like vein / muscle separation lines */}
-          <path d="M92 164 L96 177 L91 186 L96 196" stroke="#7dd3fc" strokeWidth="1.5" opacity="0.85" />
-          <path d="M128 164 L124 177 L129 186 L124 196" stroke="#7dd3fc" strokeWidth="1.5" opacity="0.85" />
+            {/* Stomach (J-shaped, anatomical LEFT = viewer's RIGHT) */}
+            <path
+              d="M133 139 C139 136 149 139 151 147 C152 154 146 161 138 161 C132 161 128 156 127 152 C131 151 136 153 139 151 C141 148 139 143 133 142 Z"
+              fill="rgba(251, 146, 60, 0.36)"
+              stroke="#fdba74"
+              strokeWidth="1.1"
+            />
+
+            {/* Retroperitoneal Kidneys (Right slightly LOWER than Left — real human anatomy!) */}
+            <g opacity={0.95}>
+              {/* Right Kidney (viewer's left) */}
+              <path
+                d="M113 158 C108 158 107 166 110 171 C113 175 119 173 119 167 C119 162 117 158 113 158 Z"
+                fill="rgba(16, 185, 129, 0.5)"
+                stroke="#6ee7b7"
+                strokeWidth="1.1"
+              />
+              {/* Left Kidney (viewer's right, slightly higher) */}
+              <path
+                d="M147 155 C152 155 153 163 150 168 C147 172 141 170 141 164 C141 159 143 155 147 155 Z"
+                fill="rgba(16, 185, 129, 0.5)"
+                stroke="#6ee7b7"
+                strokeWidth="1.1"
+              />
+              {/* Ureters draining down to Urinary Bladder */}
+              <path
+                d="M118 167 Q122 181 126 191 M142 164 Q138 180 134 191"
+                stroke="#5eead4"
+                strokeWidth="0.95"
+                fill="none"
+                opacity="0.78"
+              />
+            </g>
+
+            {/* Large Intestine (Colon frame) & Small Intestine coils */}
+            {size === 'lg' && (
+              <g fill="none">
+                <path
+                  d="M110 179 L110 166 Q110 160 116 160 Q130 164 144 160 Q150 160 150 166 L150 180 Q150 187 141 188 L135 190"
+                  stroke="#f0abfc"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.28"
+                />
+                <path
+                  d="M110 179 L110 166 Q110 160 116 160 Q130 164 144 160 Q150 160 150 166 L150 180 Q150 187 141 188"
+                  stroke="#e879f9"
+                  strokeWidth="1"
+                  strokeDasharray="3 2.2"
+                  opacity="0.65"
+                />
+                {/* Small Intestine coils */}
+                <path
+                  d="M118 169 Q124 166 130 169 T142 169 Q136 173 130 173 T118 175 Q125 178 132 178 T142 180"
+                  stroke="#c4b5fd"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  opacity="0.46"
+                />
+              </g>
+            )}
+
+            {/* Urinary Bladder (brightens clearly with hydration!) */}
+            <ellipse
+              cx="130"
+              cy="195"
+              rx="7"
+              ry="5.2"
+              fill={`rgba(56, 189, 248, ${0.2 + hydrationOpacity * 0.55})`}
+              stroke="#7dd3fc"
+              strokeWidth="1.2"
+            />
+          </g>
+        )}
+
+        {/* ===== REALISTIC HUMAN ANATOMY & SURFACE LANDMARK LINES ===== */}
+        <g stroke="#e0f2fe" strokeLinecap="round" strokeLinejoin="round" fill="none">
+          {/* Hairline & sculpted face features (eyes, iris, brows, nose, lips, ears, jaw) */}
+          <path d="M115 32 Q123 26 130 28 Q138 26 145 32" strokeWidth="1.5" opacity="0.88" />
+          <path d="M113 38 Q112 43 114 47 M147 38 Q148 43 146 47" strokeWidth="0.9" opacity="0.65" />
+          {/* Eyebrows */}
+          <path d="M118 39 Q123 37.5 127.5 39.5" strokeWidth="1.4" opacity="0.9" />
+          <path d="M142 39 Q137 37.5 132.5 39.5" strokeWidth="1.4" opacity="0.9" />
+          {/* Almond Eyes + subtle irises */}
+          <ellipse cx="122.5" cy="42.5" rx="3.2" ry="1.6" strokeWidth="1" opacity="0.88" />
+          <circle cx="122.5" cy="42.5" r="1.1" fill="#e0f2fe" stroke="none" opacity="0.9" />
+          <ellipse cx="137.5" cy="42.5" rx="3.2" ry="1.6" strokeWidth="1" opacity="0.88" />
+          <circle cx="137.5" cy="42.5" r="1.1" fill="#e0f2fe" stroke="none" opacity="0.9" />
+          {/* Nose bridge & alae */}
+          <path d="M130 41 L128.5 50 Q130 51.5 131.5 50" strokeWidth="1" opacity="0.8" />
+          <path d="M126.5 50 Q128 51 128.5 50.5 M131.5 50.5 Q132 51 133.5 50" strokeWidth="0.8" opacity="0.65" />
+          {/* Natural lips */}
+          <path d="M125 55.5 Q130 54.2 135 55.5" strokeWidth="1.1" opacity="0.85" />
+          <path d="M126.5 57.2 Q130 58.2 133.5 57.2" strokeWidth="0.9" opacity="0.65" />
+          {/* Sculpted chin & jawline in front of neck */}
+          <path d="M116 52 Q120 62 130 65 Q140 62 144 52" strokeWidth="1.3" opacity="0.85" />
+
+          {/* Neck: Sternocleidomastoid tendons & Adam's apple */}
+          <path d="M119 65 Q124 77 128 86 M141 65 Q136 77 132 86" strokeWidth="1.1" opacity="0.65" />
+          <path d="M128 74 Q130 76 132 74" strokeWidth="0.9" opacity="0.55" />
+
+          {/* Clavicles (collarbones) & suprasternal notch */}
+          <path d="M88 89 Q109 84 127 87.5" strokeWidth="1.6" opacity="0.86" />
+          <path d="M172 89 Q151 84 133 87.5" strokeWidth="1.6" opacity="0.86" />
+          <path d="M127 87.5 Q130 90 133 87.5" strokeWidth="1.3" opacity="0.8" />
+
+          {/* Deltoid shoulder caps & deltopectoral groove */}
+          <path d="M86 87 Q94 98 92 114" strokeWidth="1.4" opacity="0.78" />
+          <path d="M174 87 Q166 98 168 114" strokeWidth="1.4" opacity="0.78" />
+
+          {/* Pectoralis Major sculpted chest plates */}
+          <path d="M92 111 Q104 128 128.5 123 L128.5 99" strokeWidth="1.9" opacity="0.85" />
+          <path d="M168 111 Q156 128 131.5 123 L131.5 99" strokeWidth="1.9" opacity="0.85" />
+          {/* Costal arch / xiphoid & sternum */}
+          <path d="M101 134 Q117 127 130 129 Q143 127 159 134" strokeWidth="1.1" opacity="0.45" />
+
+          {/* Biceps peak, brachialis, elbow crease & forearm tendons */}
+          <path d="M47 92 Q58 84 74 92 M46 104 Q60 110 75 104" strokeWidth="1.2" opacity="0.7" />
+          <path d="M213 92 Q202 84 186 92 M214 104 Q200 110 185 104" strokeWidth="1.2" opacity="0.7" />
+          {/* Elbow crease & forearm flexor lines */}
+          <path d="M45 86 Q40 93 43 101 M215 86 Q220 93 217 101" strokeWidth="1.1" opacity="0.65" />
+          <path d="M51 74 L56 59 M209 74 L204 59" strokeWidth="0.9" opacity="0.52" />
+
+          {/* Realistic clenched fists: curled fingers, knuckles & thumb */}
+          <path d="M55 36 L65 37 M53 41 L64 41 M54 46 L63 45" strokeWidth="1" opacity="0.78" />
+          <path d="M62 43 Q68 42 68 47 Q66 51 60 51" strokeWidth="1.1" opacity="0.82" />
+          <path d="M205 36 L195 37 M207 41 L196 41 M206 46 L197 45" strokeWidth="1" opacity="0.78" />
+          <path d="M198 43 Q192 42 192 47 Q194 51 200 51" strokeWidth="1.1" opacity="0.82" />
+
+          {/* Subtle Rectus Abdominis (6-pack) + Linea Alba + Navel + Obliques */}
+          <line x1="130" y1="127" x2="130" y2="177" strokeWidth="1" opacity="0.38" />
+          <path d="M116 138 Q123 141 129 138 Q137 141 144 138" strokeWidth="1.1" opacity="0.48" />
+          <path d="M117 151 Q123 154 129 151 Q137 154 143 151" strokeWidth="1.1" opacity="0.48" />
+          <path d="M118 164 Q124 167 129 164 Q136 167 142 164" strokeWidth="1.1" opacity="0.48" />
+          {/* Umbilicus (navel) */}
+          <ellipse cx="130" cy="169" rx="1.6" ry="2.2" strokeWidth="1" opacity="0.75" />
+          {/* Serratus anterior digitations */}
+          <path d="M94 128 Q100 132 105 130 M96 136 Q102 140 107 138" strokeWidth="1" opacity="0.48" />
+          <path d="M166 128 Q160 132 155 130 M164 136 Q158 140 153 138" strokeWidth="1" opacity="0.48" />
+          {/* External obliques & Adonis/Apollo inguinal ligaments (ASIS to pubis) */}
+          <path d="M101 156 Q106 169 109 180 M159 156 Q154 169 151 180" strokeWidth="1.1" opacity="0.58" />
+          <path d="M100 180 Q114 195 127 204 M160 180 Q146 195 133 204" strokeWidth="1.3" opacity="0.72" />
+
+          {/* Posing Trunks Waistband */}
+          <path d="M98 180 Q130 188 162 180" strokeWidth="1.8" opacity="0.88" />
+          <path d="M97 184 Q130 192 163 184" strokeWidth="1" opacity="0.6" />
+
+          {/* Quadriceps separation: rectus femoris, vastus lateralis & vastus medialis teardrop */}
+          <path d="M106 218 Q102 246 105 272 M116 218 Q114 247 110 274" strokeWidth="1.2" opacity="0.72" />
+          <path d="M154 218 Q158 246 155 272 M144 218 Q146 247 150 274" strokeWidth="1.2" opacity="0.72" />
+          {/* Inner thigh sartorius / adductor contour */}
+          <path d="M119 218 Q116 250 112 276 M141 218 Q144 250 148 276" strokeWidth="0.9" opacity="0.48" />
+
+          {/* Anatomically sculpted Knee Joints: Patella (kneecap), quad tendon & patellar ligament */}
+          <ellipse cx="104" cy="285" rx="5.2" ry="6.6" fill="rgba(224,242,254,0.12)" strokeWidth="1.3" opacity="0.88" />
+          <path d="M104 292 L104 301 M96 286 Q99 283 101 285 M109 285 Q111 283 112 286" strokeWidth="0.95" opacity="0.65" />
+          <ellipse cx="156" cy="285" rx="5.2" ry="6.6" fill="rgba(224,242,254,0.12)" strokeWidth="1.3" opacity="0.88" />
+          <path d="M156 292 L156 301 M164 286 Q161 283 159 285 M151 285 Q149 283 148 286" strokeWidth="0.95" opacity="0.65" />
+
+          {/* Shin Crest (tibia), Gastrocnemius calves & Ankle Malleoli */}
+          <path d="M104 303 Q102 329 103 356 M109 312 Q112 332 108 352" strokeWidth="1.1" opacity="0.62" />
+          <path d="M156 303 Q158 329 157 356 M151 312 Q148 332 152 352" strokeWidth="1.1" opacity="0.62" />
+          {/* Ankle bones: medial (inner) slightly higher, lateral (outer) slightly lower */}
+          <circle cx="109.5" cy="360" r="2.2" strokeWidth="0.9" opacity="0.72" />
+          <circle cx="98.5" cy="364" r="2" strokeWidth="0.9" opacity="0.72" />
+          <circle cx="150.5" cy="360" r="2.2" strokeWidth="0.9" opacity="0.72" />
+          <circle cx="161.5" cy="364" r="2" strokeWidth="0.9" opacity="0.72" />
+
+          {/* Realistic feet toes separation */}
+          <path d="M84 381 Q86 384 89 384 M91 381 Q93 384 96 384 M98 380 Q100 383 103 383" strokeWidth="0.85" opacity="0.68" />
+          <path d="M176 381 Q174 384 171 384 M169 381 Q167 384 164 384 M162 380 Q160 383 157 383" strokeWidth="0.85" opacity="0.68" />
         </g>
       </g>
 
-      {/* Glowing bold blue-white outer neon outline */}
+      {/* Crisp Outer Human Silhouette Stroke with subtle neon glow */}
       <path
-        d={bbPath}
+        d={humanPath}
         fill="none"
-        stroke="#e0f2fe"
-        strokeWidth="2.6"
+        stroke="#bae6fd"
+        strokeWidth="2.1"
         strokeLinejoin="round"
         filter={`url(#${glowId})`}
       />
 
-      {/* Center percentage badge inside large hero bodybuilder */}
+      {/* ===== OPTIONAL ANATOMICAL JOINT MARKERS LAYER ===== */}
+      {showJoints && (
+        <g>
+          {anatomicalJoints.map((j, idx) => (
+            <g key={idx}>
+              <circle
+                cx={j.x}
+                cy={j.y}
+                r={size === 'lg' ? 5.2 : 4}
+                fill="rgba(56, 189, 248, 0.2)"
+                stroke="#38bdf8"
+                strokeWidth="1.2"
+              />
+              <circle cx={j.x} cy={j.y} r="1.9" fill="#e0f2fe" />
+              {size === 'lg' && j.label && j.labelX !== undefined && j.labelY !== undefined && (
+                <g>
+                  <line
+                    x1={j.x + (j.anchor === 'end' && j.labelX > j.x ? 5 : -5)}
+                    y1={j.y}
+                    x2={j.labelX + (j.anchor === 'end' ? (j.labelX > j.x ? -22 : 4) : 22)}
+                    y2={j.labelY}
+                    stroke="#38bdf8"
+                    strokeWidth="0.9"
+                    strokeDasharray="2.5 2.5"
+                    opacity="0.78"
+                  />
+                  <text
+                    x={j.labelX}
+                    y={j.labelY + 3}
+                    textAnchor={j.anchor || 'start'}
+                    fill="#e0f2fe"
+                    fontSize="9"
+                    fontWeight="800"
+                  >
+                    {j.label}
+                  </text>
+                </g>
+              )}
+            </g>
+          ))}
+        </g>
+      )}
+
+      {/* Hydration percentage badge placed cleanly below feet so the entire human body, organs & joints remain 100% unobstructed */}
       {size === 'lg' && (
         <g>
           <rect
-            x="80"
-            y="108"
-            width="60"
-            height="26"
-            rx="13"
-            fill="rgba(5, 10, 18, 0.84)"
-            stroke="#7dd3fc"
-            strokeWidth="1.6"
+            x="92"
+            y="394"
+            width="76"
+            height="24"
+            rx="12"
+            fill="rgba(5, 12, 24, 0.9)"
+            stroke="#38bdf8"
+            strokeWidth="1.5"
             filter={`url(#${glowId})`}
           />
           <text
-            x="110"
-            y="126"
+            x="130"
+            y="410.5"
             textAnchor="middle"
             fill="#f0f9ff"
-            fontSize="15"
+            fontSize="13.5"
             fontWeight="900"
           >
             {Math.round(clamped)}%
@@ -281,6 +615,8 @@ export const FloatingWaterBottle: React.FC = () => {
   } = useFitness();
 
   const [panelOpen, setPanelOpen] = useState(false);
+  const [showOrgans, setShowOrgans] = useState(true);
+  const [showJoints, setShowJoints] = useState(false);
   const [newTime, setNewTime] = useState('10:00');
   const [slotRecords, setSlotRecords] = useState<Record<string, WaterSlotRecord>>(() =>
     storageService.getWaterSlotRecords(selectedDate)
@@ -299,8 +635,8 @@ export const FloatingWaterBottle: React.FC = () => {
         const parsed = JSON.parse(saved) as { x?: number; y?: number };
         if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
           return {
-            x: Math.max(8, Math.min(window.innerWidth - 110, parsed.x)),
-            y: Math.max(8, Math.min(window.innerHeight - 135, parsed.y)),
+            x: Math.max(8, Math.min(window.innerWidth - 138, parsed.x)),
+            y: Math.max(8, Math.min(window.innerHeight - 224, parsed.y)),
           };
         }
       }
@@ -308,8 +644,8 @@ export const FloatingWaterBottle: React.FC = () => {
       // ignore storage errors
     }
       return {
-        x: Math.max(12, window.innerWidth - 168),
-        y: Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 250 : 205)),
+        x: Math.max(12, window.innerWidth - 172),
+        y: Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 290 : 242)),
       };
   });
   const [isDragging, setIsDragging] = useState(false);
@@ -326,8 +662,8 @@ export const FloatingWaterBottle: React.FC = () => {
   useEffect(() => {
     const clampToViewport = () => {
       setBottlePos((prev) => ({
-        x: Math.max(8, Math.min(window.innerWidth - 106, prev.x)),
-        y: Math.max(8, Math.min(window.innerHeight - 130, prev.y)),
+        x: Math.max(8, Math.min(window.innerWidth - 138, prev.x)),
+        y: Math.max(8, Math.min(window.innerHeight - 224, prev.y)),
       }));
     };
     window.addEventListener('resize', clampToViewport);
@@ -358,8 +694,8 @@ export const FloatingWaterBottle: React.FC = () => {
       setIsDragging(true);
     }
     if (state.moved) {
-      const nextX = Math.max(8, Math.min(window.innerWidth - 106, state.originX + dx));
-      const nextY = Math.max(8, Math.min(window.innerHeight - 130, state.originY + dy));
+      const nextX = Math.max(8, Math.min(window.innerWidth - 138, state.originX + dx));
+      const nextY = Math.max(8, Math.min(window.innerHeight - 224, state.originY + dy));
       setBottlePos({ x: nextX, y: nextY });
     }
   };
@@ -705,10 +1041,71 @@ export const FloatingWaterBottle: React.FC = () => {
 
             {/* Scrollable Body */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              {/* Hero Bottle + Live Stats */}
-              <div className="p-4 rounded-2xl bg-charcoal-950/70 border border-cyan-800/40 flex flex-col sm:flex-row items-center gap-5">
-                <div className="flex-shrink-0">
-                  <WaterBottleGraphic percent={fillPercent} size="lg" uidSuffix="modal" />
+              {/* Hero Bodybuilder Anatomy + Live Stats */}
+              <div className="p-4 rounded-2xl bg-charcoal-950/75 border border-cyan-800/40 flex flex-col sm:flex-row items-center gap-5">
+                <div className="flex-shrink-0 flex flex-col items-center gap-2.5">
+                  <WaterBottleGraphic
+                    percent={fillPercent}
+                    size="lg"
+                    uidSuffix="modal"
+                    showOrgans={showOrgans}
+                    showJoints={showJoints}
+                  />
+                  {/* Interactive Anatomy Overlays Toggle */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowOrgans((v) => !v)}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 border transition ${
+                        showOrgans
+                          ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
+                          : 'bg-charcoal-900 border-charcoal-750 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <HeartPulse className="w-3 h-3" />
+                      <span>Organs</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowJoints((v) => !v)}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 border transition ${
+                        showJoints
+                          ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                          : 'bg-charcoal-900 border-charcoal-750 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <Crosshair className="w-3 h-3" />
+                      <span>Joints</span>
+                    </button>
+                  </div>
+                  {showOrgans && (
+                    <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-1 max-w-[230px] text-[9px] text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                        Heart
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
+                        Lungs
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        Liver
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-orange-300" />
+                        Stomach
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        Kidneys
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                        Bladder
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1 space-y-3 w-full">
