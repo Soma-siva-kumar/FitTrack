@@ -4,9 +4,7 @@ import {
   BellOff,
   Check,
   Clock,
-  Crosshair,
   Droplets,
-  HeartPulse,
   Plus,
   SkipForward,
   Trash2,
@@ -43,16 +41,12 @@ interface BottleSvgProps {
   percent: number;
   size: 'sm' | 'lg';
   uidSuffix: string;
-  showOrgans?: boolean;
-  showJoints?: boolean;
 }
 
 const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
   percent,
   size,
   uidSuffix,
-  showOrgans = true,
-  showJoints = false,
 }) => {
   const clamped = Math.max(0, Math.min(100, percent));
   // Exact cropped neon silhouette dimensions: 329 x 760 (body spans y=2.36% to y=97.64%)
@@ -65,34 +59,7 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
   const isLg = size === 'lg';
   const bodyW = isLg ? 168 : 80;
   const bodyH = isLg ? 388 : 185;
-  const hydrationOpacity = 0.28 + (clamped / 100) * 0.68;
 
-  // Anatomically aligned joint markers on exact 329x760 image coords (verified on coord grid)
-  const joints: Array<{
-    x: number;
-    y: number;
-    label?: string;
-    lx?: number;
-    ly?: number;
-    anchor?: 'start' | 'end';
-  }> = [
-    { x: 76, y: 179 },
-    { x: 250, y: 179, label: 'Shoulder', lx: 382, ly: 179, anchor: 'start' },
-    { x: 49, y: 300, label: 'Elbow', lx: -6, ly: 300, anchor: 'end' },
-    { x: 276, y: 300 },
-    { x: 53, y: 391, label: 'Wrist', lx: -6, ly: 391, anchor: 'end' },
-    { x: 273, y: 391 },
-    { x: 125, y: 376, label: 'Hip', lx: -6, ly: 376, anchor: 'end' },
-    { x: 201, y: 376 },
-    { x: 109, y: 513, label: 'Knee', lx: -6, ly: 513, anchor: 'end' },
-    { x: 217, y: 513 },
-    { x: 95, y: 684, label: 'Ankle', lx: -6, ly: 684, anchor: 'end' },
-    { x: 230, y: 684 },
-  ];
-
-  // Keep Wrist and Hip labels clearly separated on left side
-  joints[4].ly = 420;
-  joints[6].ly = 358;
 
   const maskStyle: React.CSSProperties = {
     maskImage: 'url(/images/water-body-mask.png)',
@@ -106,7 +73,7 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
   return (
     <div className="flex flex-col items-center gap-2 select-none">
       <div
-        className={`relative ${isLg && showJoints ? 'mx-14' : ''}`}
+        className="relative"
         style={{ width: bodyW, height: bodyH }}
         role="img"
         aria-label={`Human hydration tracker at ${Math.round(clamped)}%`}
@@ -181,186 +148,6 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
             </g>
           </svg>
 
-          {/* Layer 2: Accurate translucent internal organs clipped strictly inside exact body */}
-          {showOrgans && (
-            <svg
-              viewBox="0 0 329 760"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-              style={{ opacity: isLg ? 0.9 : 0.62 }}
-            >
-              {/* Trachea (cartilage rings) & Primary Bronchi */}
-              <g stroke="#bae6fd" strokeWidth="2.2" strokeLinecap="round" fill="none" opacity="0.88">
-                <path d="M160 132 L160 184 M167 132 L167 184" />
-                <line x1="159" y1="141" x2="168" y2="141" strokeWidth="1.5" />
-                <line x1="159" y1="150" x2="168" y2="150" strokeWidth="1.5" />
-                <line x1="159" y1="159" x2="168" y2="159" strokeWidth="1.5" />
-                <line x1="159" y1="168" x2="168" y2="168" strokeWidth="1.5" />
-                <line x1="159" y1="177" x2="168" y2="177" strokeWidth="1.5" />
-                <path d="M160 184 Q146 191 137 204" strokeWidth="2" />
-                <path d="M167 184 Q181 191 190 204" strokeWidth="2" />
-              </g>
-
-              {/* Right Lung (viewer's LEFT — broader, 3 lobes) */}
-              <path
-                d="M156 177 C141 171 121 177 112 195 C104 214 103 232 108 245 C120 247 138 243 154 238 C156 221 158 194 156 177 Z"
-                fill="rgba(125, 211, 252, 0.34)"
-                stroke="#7dd3fc"
-                strokeWidth="2"
-              />
-              {isLg && (
-                <g stroke="#bae6fd" strokeWidth="1.1" opacity="0.55" fill="none">
-                  <path d="M110 214 Q132 217 154 214" />
-                  <path d="M110 236 Q132 226 154 215" />
-                </g>
-              )}
-
-              {/* Left Lung (viewer's RIGHT — slightly narrower with cardiac notch, 2 lobes) */}
-              <path
-                d="M171 177 C186 171 206 177 215 195 C223 214 224 232 218 246 C206 247 194 244 188 238 C191 227 191 213 180 206 C173 199 170 187 171 177 Z"
-                fill="rgba(125, 211, 252, 0.34)"
-                stroke="#7dd3fc"
-                strokeWidth="2"
-              />
-              {isLg && (
-                <path
-                  d="M216 208 Q201 225 190 238"
-                  stroke="#bae6fd"
-                  strokeWidth="1.1"
-                  opacity="0.55"
-                  fill="none"
-                />
-              )}
-
-              {/* Heart (mediastinum, apex pointing down & to viewer's RIGHT = anatomical left) */}
-              <g className="animate-heartbeat">
-                <path
-                  d="M160 198 L160 186 M168 196 C168 183 182 183 182 195"
-                  stroke="#fda4af"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <path
-                  d="M165 198 C155 197 149 208 154 220 C158 231 173 238 185 240 C189 230 191 215 184 205 C180 199 172 197 165 198 Z"
-                  fill="rgba(244, 63, 94, 0.64)"
-                  stroke="#fda4af"
-                  strokeWidth="2"
-                />
-                <path d="M162 206 Q172 217 181 230" stroke="#ffe4e6" strokeWidth="1.4" opacity="0.7" fill="none" />
-              </g>
-
-              {/* Diaphragm dome */}
-              <path
-                d="M107 248 Q135 239 163 249 Q191 241 219 250"
-                stroke="#93c5fd"
-                strokeWidth="2"
-                fill="none"
-                opacity="0.72"
-              />
-
-              {/* Liver (anatomical RIGHT = viewer's LEFT) */}
-              <path
-                d="M106 254 C126 247 156 249 172 257 C163 269 144 278 127 286 C115 291 104 281 106 254 Z"
-                fill="rgba(217, 119, 6, 0.44)"
-                stroke="#fcd34d"
-                strokeWidth="1.8"
-              />
-              {isLg && (
-                <ellipse
-                  cx="132"
-                  cy="285"
-                  rx="4.8"
-                  ry="7"
-                  fill="rgba(52, 211, 153, 0.58)"
-                  stroke="#6ee7b7"
-                  strokeWidth="1.4"
-                />
-              )}
-
-              {/* Spleen (anatomical LEFT = viewer's RIGHT) */}
-              {isLg && (
-                <ellipse
-                  cx="213"
-                  cy="269"
-                  rx="6.2"
-                  ry="11"
-                  fill="rgba(168, 85, 247, 0.45)"
-                  stroke="#d8b4fe"
-                  strokeWidth="1.5"
-                />
-              )}
-
-              {/* Stomach (J-shaped, anatomical LEFT = viewer's RIGHT) */}
-              <path
-                d="M167 256 C181 251 201 257 205 273 C207 287 195 299 179 299 C168 299 160 290 158 282 C166 280 175 284 181 279 C185 274 181 264 167 262 Z"
-                fill="rgba(251, 146, 60, 0.38)"
-                stroke="#fdba74"
-                strokeWidth="1.8"
-              />
-
-              {/* Kidneys (Right slightly LOWER than Left — real human anatomy) + Ureters */}
-              <g opacity={0.95}>
-                <path
-                  d="M132 298 C122 298 120 314 126 323 C132 331 143 327 143 316 C143 306 139 298 132 298 Z"
-                  fill="rgba(16, 185, 129, 0.52)"
-                  stroke="#6ee7b7"
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M195 291 C205 291 207 307 201 316 C195 324 184 320 184 309 C184 299 188 291 195 291 Z"
-                  fill="rgba(16, 185, 129, 0.52)"
-                  stroke="#6ee7b7"
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M141 316 Q149 344 156 367 M186 309 Q178 340 170 367"
-                  stroke="#5eead4"
-                  strokeWidth="1.6"
-                  fill="none"
-                  opacity="0.82"
-                />
-              </g>
-
-              {/* Colon & Small Intestine coils */}
-              {isLg && (
-                <g fill="none">
-                  <path
-                    d="M122 342 L122 315 Q122 304 134 304 Q163 311 192 304 Q205 304 205 315 L205 344 Q205 358 188 360 L176 363"
-                    stroke="#f0abfc"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity="0.28"
-                  />
-                  <path
-                    d="M122 342 L122 315 Q122 304 134 304 Q163 311 192 304 Q205 304 205 315 L205 344 Q205 358 188 360"
-                    stroke="#e879f9"
-                    strokeWidth="1.8"
-                    strokeDasharray="6 4"
-                    opacity="0.68"
-                  />
-                  <path
-                    d="M138 323 Q150 317 163 323 T188 323 Q176 331 163 331 T138 335 Q152 341 166 341 T188 345"
-                    stroke="#c4b5fd"
-                    strokeWidth="4.4"
-                    strokeLinecap="round"
-                    opacity="0.48"
-                  />
-                </g>
-              )}
-
-              {/* Urinary Bladder (brightens clearly as hydration rises) */}
-              <ellipse
-                cx="163"
-                cy="374"
-                rx="13"
-                ry="10"
-                fill={`rgba(56, 189, 248, ${0.22 + hydrationOpacity * 0.56})`}
-                stroke="#7dd3fc"
-                strokeWidth="2"
-              />
-            </svg>
-          )}
         </div>
 
         {/* Layer 3: EXACT user-uploaded neon human body outline (transparent RGBA, watermark removed) */}
@@ -374,51 +161,6 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({
           }}
         />
 
-        {/* Layer 4: Optional anatomical joint markers & non-overlapping labels */}
-        {showJoints && (
-          <svg
-            viewBox="0 0 329 760"
-            className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
-          >
-            {joints.map((j, idx) => (
-              <g key={idx}>
-                <circle
-                  cx={j.x}
-                  cy={j.y}
-                  r={isLg ? 10 : 8}
-                  fill="rgba(56, 189, 248, 0.22)"
-                  stroke="#38bdf8"
-                  strokeWidth="2.2"
-                />
-                <circle cx={j.x} cy={j.y} r={isLg ? 3.8 : 3} fill="#e0f2fe" />
-                {isLg && j.label && j.lx !== undefined && j.ly !== undefined && (
-                  <g>
-                    <line
-                      x1={j.x + (j.anchor === 'start' ? 11 : -11)}
-                      y1={j.y}
-                      x2={j.anchor === 'start' ? j.lx - 6 : j.lx + 6}
-                      y2={j.ly}
-                      stroke="#38bdf8"
-                      strokeWidth="1.8"
-                      strokeDasharray="4 4"
-                      opacity="0.82"
-                    />
-                    <text
-                      x={j.lx}
-                      y={j.ly + 6}
-                      textAnchor={j.anchor || 'start'}
-                      fill="#e0f2fe"
-                      fontSize="18"
-                      fontWeight="800"
-                    >
-                      {j.label}
-                    </text>
-                  </g>
-                )}
-              </g>
-            ))}
-          </svg>
-        )}
       </div>
 
       {/* Unobstructed hydration badge directly below feet in modal view */}
@@ -443,8 +185,6 @@ export const FloatingWaterBottle: React.FC = () => {
   } = useFitness();
 
   const [panelOpen, setPanelOpen] = useState(false);
-  const [showOrgans, setShowOrgans] = useState(true);
-  const [showJoints, setShowJoints] = useState(false);
   const [newTime, setNewTime] = useState('10:00');
   const [slotRecords, setSlotRecords] = useState<Record<string, WaterSlotRecord>>(() =>
     storageService.getWaterSlotRecords(selectedDate)
@@ -869,71 +609,14 @@ export const FloatingWaterBottle: React.FC = () => {
 
             {/* Scrollable Body */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              {/* Hero Bodybuilder Anatomy + Live Stats */}
+              {/* Hero Hydration Figure + Live Stats */}
               <div className="p-4 rounded-2xl bg-charcoal-950/75 border border-cyan-800/40 flex flex-col sm:flex-row items-center gap-5">
-                <div className="flex-shrink-0 flex flex-col items-center gap-2.5">
+                <div className="flex-shrink-0 flex flex-col items-center">
                   <WaterBottleGraphic
                     percent={fillPercent}
                     size="lg"
                     uidSuffix="modal"
-                    showOrgans={showOrgans}
-                    showJoints={showJoints}
                   />
-                  {/* Interactive Anatomy Overlays Toggle */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowOrgans((v) => !v)}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 border transition ${
-                        showOrgans
-                          ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
-                          : 'bg-charcoal-900 border-charcoal-750 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <HeartPulse className="w-3 h-3" />
-                      <span>Organs</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowJoints((v) => !v)}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 border transition ${
-                        showJoints
-                          ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
-                          : 'bg-charcoal-900 border-charcoal-750 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Crosshair className="w-3 h-3" />
-                      <span>Joints</span>
-                    </button>
-                  </div>
-                  {showOrgans && (
-                    <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-1 max-w-[230px] text-[9px] text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                        Heart
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
-                        Lungs
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                        Liver
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-orange-300" />
-                        Stomach
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        Kidneys
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                        Bladder
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 <div className="flex-1 space-y-3 w-full">

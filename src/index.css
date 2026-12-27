@@ -279,20 +279,6 @@
   animation: bubbleRise 2.8s ease-in infinite;
 }
 
-@keyframes organHeartbeat {
-  0%, 100% { transform: scale(1); }
-  12% { transform: scale(1.09); }
-  22% { transform: scale(1.01); }
-  34% { transform: scale(1.06); }
-  48% { transform: scale(1); }
-}
-
-.animate-heartbeat {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: organHeartbeat 1.5s ease-in-out infinite;
-}
-
 /* Respect accessibility motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
