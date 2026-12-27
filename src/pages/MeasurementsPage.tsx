@@ -13,6 +13,9 @@ import {
   Camera,
   Heart,
   Save,
+  Edit2,
+  Trash2,
+  X,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -31,8 +34,12 @@ export const MeasurementsPage: React.FC = () => {
     selectedDate,
     settings,
     addMeasurement,
+    updateMeasurement,
+    deleteMeasurement,
     stats,
   } = useFitness();
+
+  const [editingEntry, setEditingEntry] = useState<BodyMeasurementEntry | null>(null);
 
   const [weightKg, setWeightKg] = useState(String(stats.currentWeight || 50));
   const [waistCm, setWaistCm] = useState('');
@@ -45,14 +52,48 @@ export const MeasurementsPage: React.FC = () => {
   const [photoReference, setPhotoReference] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const resetForm = () => {
+    setEditingEntry(null);
+    setWeightKg(String(stats.currentWeight || settings.startingWeightKg || 50));
+    setWaistCm('');
+    setChestCm('');
+    setArmCm('');
+    setThighCm('');
+    setEnergyLevel('4');
+    setSleepHours('8');
+    setPerformanceNotes('');
+    setPhotoReference('');
+  };
+
+  const handleEditRow = (m: BodyMeasurementEntry) => {
+    setEditingEntry(m);
+    setWeightKg(String(m.weightKg));
+    setWaistCm(m.waistCm ? String(m.waistCm) : '');
+    setChestCm(m.chestCm ? String(m.chestCm) : '');
+    setArmCm(m.armCm ? String(m.armCm) : '');
+    setThighCm(m.thighCm ? String(m.thighCm) : '');
+    setEnergyLevel(m.energyLevel ? String(m.energyLevel) : '4');
+    setSleepHours(m.sleepDuration ? String(m.sleepDuration) : '8');
+    setPerformanceNotes(m.performanceNotes || '');
+    setPhotoReference(m.photoReference || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteRow = async (m: BodyMeasurementEntry) => {
+    if (window.confirm(`Delete measurement (${m.weightKg} kg on ${m.date})?`)) {
+      await deleteMeasurement(m.id);
+      if (editingEntry?.id === m.id) resetForm();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!weightKg) return;
 
     setIsSubmitting(true);
     try {
-      await addMeasurement({
-        date: selectedDate,
+      const payload = {
+        date: editingEntry ? editingEntry.date : selectedDate,
         weightKg: Number(weightKg),
         waistCm: waistCm ? Number(waistCm) : undefined,
         chestCm: chestCm ? Number(chestCm) : undefined,
@@ -62,10 +103,19 @@ export const MeasurementsPage: React.FC = () => {
         sleepDuration: sleepHours ? Number(sleepHours) : undefined,
         performanceNotes: performanceNotes.trim() || undefined,
         photoReference: photoReference.trim() || undefined,
-      });
+      };
 
-      setPerformanceNotes('');
-      setPhotoReference('');
+      if (editingEntry) {
+        await updateMeasurement({
+          ...editingEntry,
+          ...payload,
+        });
+        resetForm();
+      } else {
+        await addMeasurement(payload);
+        setPerformanceNotes('');
+        setPhotoReference('');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -91,7 +141,8 @@ export const MeasurementsPage: React.FC = () => {
               <h2 className="text-xl font-bold text-white">Body Measurements & Progress</h2>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Lean mass tracking for {formatDisplayDate(selectedDate)} • Baseline: 50.0 kg @ 168 cm
+              Lean mass tracking for {formatDisplayDate(selectedDate)} • Baseline:{' '}
+              {settings.startingWeightKg} kg @ {settings.heightCm} cm
             </p>
           </div>
 
@@ -238,13 +289,33 @@ export const MeasurementsPage: React.FC = () => {
               />
             </div>
 
+            {editingEntry && (
+              <div className="p-2.5 rounded-lg bg-cyan-950/40 border border-cyan-700/60 text-cyan-200 flex items-center justify-between gap-2 text-[11px]">
+                <span>Editing entry from {formatDisplayDate(editingEntry.date)}</span>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="text-cyan-300 hover:text-white flex items-center gap-0.5 font-semibold"
+                >
+                  <X className="w-3 h-3" />
+                  Cancel
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={isSubmitting}
               className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold flex items-center justify-center gap-2 transition shadow-md"
             >
               <Save className="w-4 h-4" />
-              <span>{isSubmitting ? 'Saving...' : 'Save Measurement'}</span>
+              <span>
+                {isSubmitting
+                  ? 'Saving...'
+                  : editingEntry
+                  ? 'Update Measurement'
+                  : 'Save Measurement'}
+              </span>
             </button>
           </form>
         </div>
@@ -258,7 +329,9 @@ export const MeasurementsPage: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-purple-400" />
                 Weight Progression Over Challenge
               </h4>
-              <span className="text-[11px] text-slate-400">Baseline 50 kg</span>
+              <span className="text-[11px] text-slate-400">
+                Baseline {settings.startingWeightKg} kg
+              </span>
             </div>
 
             <div className="h-64 w-full">
@@ -332,6 +405,27 @@ export const MeasurementsPage: React.FC = () => {
                             "{m.performanceNotes}"
                           </p>
                         )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditRow(m)}
+                          className="p-1.5 rounded-lg bg-charcoal-900 hover:bg-charcoal-800 border border-charcoal-750 text-slate-300 hover:text-cyan-300 transition"
+                          title="Edit measurement"
+                          aria-label="Edit measurement"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRow(m)}
+                          className="p-1.5 rounded-lg bg-charcoal-900 hover:bg-rose-950/60 border border-charcoal-750 hover:border-rose-700/60 text-slate-400 hover:text-rose-300 transition"
+                          title="Delete measurement"
+                          aria-label="Delete measurement"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   ))}

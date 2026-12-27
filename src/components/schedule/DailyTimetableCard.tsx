@@ -4,6 +4,7 @@ import { DailyScheduleItem } from '../../types';
 import { FitnessImage } from '../common/FitnessImage';
 import { formatDisplayDate } from '../../utils/dateUtils';
 import { formatOverdueLabel, useTimetableAdherence } from '../../utils/scheduleUtils';
+import { AddEditScheduleItemModal } from './AddEditScheduleItemModal';
 import {
   Clock,
   CheckCircle2,
@@ -17,6 +18,9 @@ import {
   ArrowRight,
   Info,
   AlertTriangle,
+  Plus,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -25,11 +29,38 @@ interface Props {
 }
 
 export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
-  const { dailySchedule, toggleScheduleItem, openResponseModal, selectedDate, settings } =
-    useFitness();
+  const {
+    dailySchedule,
+    toggleScheduleItem,
+    addScheduleItem,
+    updateScheduleItem,
+    deleteScheduleItem,
+    openResponseModal,
+    selectedDate,
+    settings,
+  } = useFitness();
   const [activeFilter, setActiveFilter] = useState<'all' | 'missed' | 'meals' | 'workouts'>('all');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<DailyScheduleItem | null>(null);
   const adherence = useTimetableAdherence(dailySchedule, selectedDate);
   const isPastDate = adherence.dateRelation === 'past';
+
+  const handleSaveTask = (
+    data: Omit<DailyScheduleItem, 'id' | 'date' | 'completed'>,
+    existing?: DailyScheduleItem | null
+  ) => {
+    if (existing) {
+      updateScheduleItem({ ...existing, ...data });
+    } else {
+      addScheduleItem(data);
+    }
+  };
+
+  const handleDeleteTask = (item: DailyScheduleItem) => {
+    if (window.confirm(`Remove "${item.title}" from your timetable?`)) {
+      deleteScheduleItem(item.id);
+    }
+  };
 
   const filteredItems = dailySchedule.filter((item) => {
     if (activeFilter === 'missed') return adherence.statusById[item.id]?.state === 'missed';
@@ -83,7 +114,19 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingItem(null);
+              setModalOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-xl btn-primary text-xs flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Task</span>
+          </button>
+
           {onOpenPlanConfig && (
             <button
               onClick={onOpenPlanConfig}
@@ -305,8 +348,29 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
               </div>
             </div>
 
-            {/* Right: Respond (Accept / Other Food) + Quick Action Link */}
-            <div className="w-full sm:w-auto flex items-center justify-end gap-2 pt-2 sm:pt-0">
+            {/* Right: Edit / Delete / Respond / Open */}
+            <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-1.5 pt-2 sm:pt-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingItem(item);
+                  setModalOpen(true);
+                }}
+                className="p-1.5 rounded-lg bg-charcoal-900 hover:bg-charcoal-800 border border-charcoal-750 text-slate-300 hover:text-cyan-300 transition"
+                title="Edit task"
+                aria-label="Edit task"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteTask(item)}
+                className="p-1.5 rounded-lg bg-charcoal-900 hover:bg-rose-950/60 border border-charcoal-750 hover:border-rose-700/60 text-slate-400 hover:text-rose-300 transition"
+                title="Delete task"
+                aria-label="Delete task"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -344,6 +408,17 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
           );
         })}
       </div>
+
+      {/* Add / Edit Timetable Task Modal */}
+      <AddEditScheduleItemModal
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingItem(null);
+        }}
+        editingItem={editingItem}
+        onSave={handleSaveTask}
+      />
     </div>
   );
 };

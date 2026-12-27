@@ -20,6 +20,7 @@ import {
 } from '../types';
 import { storageService } from '../services/storageService';
 import { buildActivePlan } from '../services/planCatalog';
+import { parseScheduleTimeToMinutes } from '../utils/scheduleUtils';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
 import {
   CHALLENGE_START_DATE,
@@ -76,8 +77,12 @@ interface FitnessContextType {
   weightProjection: WeightGainProjection;
   dailySchedule: DailyScheduleItem[];
   toggleScheduleItem: (itemId: string) => void;
+  addScheduleItem: (item: Omit<DailyScheduleItem, 'id' | 'date' | 'completed'>) => void;
+  updateScheduleItem: (item: DailyScheduleItem) => void;
+  deleteScheduleItem: (itemId: string) => void;
   notificationResponses: NotificationResponseEntry[];
   allNotificationResponses: NotificationResponseEntry[];
+  deleteNotificationResponse: (id: string) => Promise<boolean>;
   recordNotificationResponse: (input: {
     date?: string;
     scheduledTime?: string;
@@ -858,10 +863,74 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [selectedDate, showToast]
   );
 
+  const deleteNotificationResponse = useCallback(
+    async (id: string): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const res = await storageService.deleteNotificationResponse(id);
+        if (res.success) {
+          setAllNotificationResponses(storageService.getNotificationResponses());
+          showToast('Response entry removed.', 'info');
+          return true;
+        }
+        showToast(res.error || 'Failed to delete response.', 'error');
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [showToast]
+  );
+
   const toggleScheduleItem = useCallback((itemId: string) => {
     const updated = storageService.toggleScheduleItem(selectedDate, itemId);
     setDailySchedule(updated);
   }, [selectedDate]);
+
+  const sortByTime = (items: DailyScheduleItem[]) =>
+    [...items].sort(
+      (a, b) => parseScheduleTimeToMinutes(a.time) - parseScheduleTimeToMinutes(b.time)
+    );
+
+  const addScheduleItem = useCallback(
+    (item: Omit<DailyScheduleItem, 'id' | 'date' | 'completed'>) => {
+      const current = storageService.getDailySchedule(selectedDate);
+      const newItem: DailyScheduleItem = {
+        ...item,
+        id: `sched_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: selectedDate,
+        completed: false,
+      };
+      const updated = sortByTime([...current, newItem]);
+      storageService.saveDailySchedule(selectedDate, updated);
+      setDailySchedule(updated);
+      showToast(`Added "${newItem.title}" to your timetable!`, 'success');
+    },
+    [selectedDate, showToast]
+  );
+
+  const updateScheduleItem = useCallback(
+    (item: DailyScheduleItem) => {
+      const current = storageService.getDailySchedule(selectedDate);
+      const updated = sortByTime(current.map((i) => (i.id === item.id ? item : i)));
+      storageService.saveDailySchedule(selectedDate, updated);
+      setDailySchedule(updated);
+      showToast(`Updated "${item.title}"!`, 'success');
+    },
+    [selectedDate, showToast]
+  );
+
+  const deleteScheduleItem = useCallback(
+    (itemId: string) => {
+      const current = storageService.getDailySchedule(selectedDate);
+      const removed = current.find((i) => i.id === itemId);
+      const updated = current.filter((i) => i.id !== itemId);
+      storageService.saveDailySchedule(selectedDate, updated);
+      setDailySchedule(updated);
+      showToast(`Removed "${removed?.title || 'task'}" from timetable.`, 'info');
+    },
+    [selectedDate, showToast]
+  );
 
   const startPlan = useCallback(
     async (template: PlanTemplate, startDate?: string): Promise<boolean> => {
@@ -980,8 +1049,12 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     weightProjection,
     dailySchedule,
     toggleScheduleItem,
+    addScheduleItem,
+    updateScheduleItem,
+    deleteScheduleItem,
     notificationResponses,
     allNotificationResponses,
+    deleteNotificationResponse,
     recordNotificationResponse,
     responseModalRequest,
     openResponseModal,

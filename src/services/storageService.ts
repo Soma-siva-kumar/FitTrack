@@ -1065,6 +1065,19 @@ class StorageService {
     }
   }
 
+  public async deleteNotificationResponse(
+    id: string
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const all = this.getNotificationResponses().filter((r) => r.id !== id);
+      localStorage.setItem(KEYS.NOTIFICATION_RESPONSES, JSON.stringify(all));
+      await this.deleteCloudRecord('NotificationResponses', id);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: (err as Error).message };
+    }
+  }
+
   /**
    * Dynamically regenerates workouts, meal templates, targets, and timetable based on selected goal
    * Preserves all user history, logs, and completed workouts!

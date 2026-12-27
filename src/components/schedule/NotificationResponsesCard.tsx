@@ -6,12 +6,18 @@ import {
   FileSpreadsheet,
   Clock,
   MessageSquareCheck,
+  Trash2,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 
 export const NotificationResponsesCard: React.FC = () => {
-  const { notificationResponses, allNotificationResponses, exportDataToExcel, selectedDate } =
-    useFitness();
+  const {
+    notificationResponses,
+    allNotificationResponses,
+    deleteNotificationResponse,
+    exportDataToExcel,
+    selectedDate,
+  } = useFitness();
 
   const acceptedCount = notificationResponses.filter((r) => r.response === 'accepted').length;
   const otherFoodCount = notificationResponses.filter((r) => r.response === 'ate_other').length;
@@ -116,21 +122,36 @@ export const NotificationResponsesCard: React.FC = () => {
                 </div>
               </div>
 
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase flex-shrink-0 border ${
-                  entry.response === 'accepted'
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-700/60'
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase border ${
+                    entry.response === 'accepted'
+                      ? 'bg-emerald-950 text-emerald-300 border-emerald-700/60'
+                      : entry.response === 'ate_other'
+                      ? 'bg-amber-950 text-amber-300 border-amber-700/60'
+                      : 'bg-rose-950 text-rose-300 border-rose-700/60'
+                  }`}
+                >
+                  {entry.response === 'accepted'
+                    ? 'Accepted'
                     : entry.response === 'ate_other'
-                    ? 'bg-amber-950 text-amber-300 border-amber-700/60'
-                    : 'bg-rose-950 text-rose-300 border-rose-700/60'
-                }`}
-              >
-                {entry.response === 'accepted'
-                  ? 'Accepted'
-                  : entry.response === 'ate_other'
-                  ? 'Other Food'
-                  : 'Skipped'}
-              </span>
+                    ? 'Other Food'
+                    : 'Skipped'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`Delete response for "${entry.title}"?`)) {
+                      deleteNotificationResponse(entry.id);
+                    }
+                  }}
+                  className="p-1.5 rounded-lg bg-charcoal-900 hover:bg-rose-950/60 border border-charcoal-750 hover:border-rose-700/60 text-slate-400 hover:text-rose-300 transition"
+                  title="Delete response"
+                  aria-label="Delete response"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
