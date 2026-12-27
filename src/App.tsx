@@ -25,6 +25,7 @@ import { MeasurementsPage } from './pages/MeasurementsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlansPage } from './pages/PlansPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { useFitness } from './context/FitnessContext';
 
 import { Bell, Flame, X } from 'lucide-react';
@@ -146,6 +147,7 @@ export const App: React.FC = () => {
             <Route path="/measurements" element={<MeasurementsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

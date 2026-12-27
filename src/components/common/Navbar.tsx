@@ -4,7 +4,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
 import { CloudStatusBadge } from './CloudStatusBadge';
 import { useDailyReminders } from './RemindersPopupModal';
-import { Bell, BellOff, Flame, Download, LogOut, Menu, ShieldCheck, Smartphone } from 'lucide-react';
+import { Bell, BellOff, Flame, Download, LogOut, Menu, ShieldCheck, Smartphone, User } from 'lucide-react';
 
 interface Props {
   onToggleSidebar?: () => void;
@@ -17,7 +17,7 @@ export const Navbar: React.FC<Props> = ({
   onOpenCloudModal,
   onOpenRemindersModal,
 }) => {
-  const { stats, exportDataToExcel, showToast } = useFitness();
+  const { stats, settings, exportDataToExcel, showToast } = useFitness();
   const { user, openAuthModal, signOut, preferences } = useAuth();
   const { pendingCount } = useDailyReminders();
   const navigate = useNavigate();
@@ -87,9 +87,21 @@ export const Navbar: React.FC<Props> = ({
           </button>
         )}
 
+        {/* Dedicated Profile Button */}
+        <button
+          onClick={() => navigate('/profile')}
+          title="Open my profile & saved data"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-slate-200 hover:text-emerald-300 text-xs font-semibold border border-charcoal-800 transition"
+        >
+          <User className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="hidden sm:inline">
+            {settings.displayName ? settings.displayName.split(' ')[0] : 'Profile'}
+          </span>
+        </button>
+
         {/* Mobile OTP Auth, Notification Indicator & Logout */}
         <button
-          onClick={() => (user ? navigate('/settings') : openAuthModal())}
+          onClick={() => (user ? navigate('/profile') : openAuthModal())}
           title={
             user
               ? `Signed in as ${user.phoneNumber} — manage profile & notifications`

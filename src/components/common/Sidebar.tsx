@@ -12,6 +12,7 @@ import {
   Ruler,
   BarChart3,
   Settings,
+  User,
   X,
   Calendar,
   LogOut,
@@ -37,6 +38,7 @@ const navItems = [
   { path: '/weight', label: 'Weight Tracker', icon: Scale },
   { path: '/measurements', label: 'Body Measurements', icon: Ruler },
   { path: '/reports', label: 'Reports & Charts', icon: BarChart3 },
+  { path: '/profile', label: 'My Profile', icon: User },
   { path: '/settings', label: 'Settings & Cloud', icon: Settings },
 ];
 
