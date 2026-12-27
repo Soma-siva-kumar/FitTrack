@@ -14,13 +14,15 @@ export const firebaseConfig = {
 
 export const firebaseVapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY || '';
 
-export const isFirebaseConfigured: boolean = Boolean(
-  firebaseConfig.apiKey &&
-    firebaseConfig.authDomain &&
-    firebaseConfig.projectId &&
-    firebaseConfig.messagingSenderId &&
-    firebaseConfig.appId
-);
+export const missingFirebaseKeys: string[] = [
+  !firebaseConfig.apiKey ? 'VITE_FIREBASE_API_KEY' : '',
+  !firebaseConfig.authDomain ? 'VITE_FIREBASE_AUTH_DOMAIN' : '',
+  !firebaseConfig.projectId ? 'VITE_FIREBASE_PROJECT_ID' : '',
+  !firebaseConfig.messagingSenderId ? 'VITE_FIREBASE_MESSAGING_SENDER_ID' : '',
+  !firebaseConfig.appId ? 'VITE_FIREBASE_APP_ID' : '',
+].filter(Boolean);
+
+export const isFirebaseConfigured: boolean = missingFirebaseKeys.length === 0;
 
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;

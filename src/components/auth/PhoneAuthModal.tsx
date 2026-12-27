@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Smartphone, ShieldCheck, ArrowRight, RotateCcw, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { missingFirebaseKeys } from '../../services/firebase';
 
 const COUNTRY_CODES = [
   { code: '+91', label: 'India (+91)' },
@@ -172,10 +173,12 @@ export const PhoneAuthModal: React.FC = () => {
               <div className="space-y-1">
                 <p className="font-semibold">Firebase keys not configured yet</p>
                 <p className="text-amber-200/80 leading-relaxed">
-                  Add your <code className="font-mono text-[11px]">VITE_FIREBASE_*</code> variables to{' '}
-                  <code className="font-mono text-[11px]">.env</code> (see{' '}
-                  <code className="font-mono text-[11px]">.env.example</code>) and enable Phone Auth in
-                  Firebase Console to send live OTPs.
+                  Missing at build time:{' '}
+                  <code className="font-mono text-[11px] text-amber-100">
+                    {missingFirebaseKeys.join(', ') || 'VITE_FIREBASE_*'}
+                  </code>
+                  . Add them in Netlify Environment Variables (with Builds scope) or{' '}
+                  <code className="font-mono text-[11px]">.env</code> and redeploy.
                 </p>
               </div>
             </div>
