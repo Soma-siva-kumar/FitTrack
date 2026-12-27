@@ -14,6 +14,7 @@ import {
   PlanHistoryEntry,
   CustomMealPlan,
   PlanChecklistState,
+  WaterSlotRecord,
 } from '../types';
 import { DEFAULT_USER_SETTINGS, EXERCISE_LIBRARY, INITIAL_MEAL_TEMPLATES } from './seedData';
 import { generateInitial82DaySchedule } from './workoutGenerator';
@@ -51,6 +52,7 @@ const KEYS = {
   PLAN_HISTORY: 'ft82_plan_history',
   CUSTOM_MEAL_PLANS: 'ft82_custom_meal_plans',
   PLAN_CHECKLIST: 'ft82_plan_checklist',
+  WATER_SLOTS: 'ft82_water_slots',
   INITIALIZED: 'ft82_initialized_v1',
 };
 
@@ -159,6 +161,7 @@ class StorageService {
         responseSnap,
         planHistorySnap,
         customMealSnap,
+        waterSlotsSnap,
       ] = await Promise.all([
         getDocs(collection(firebaseDb, 'users', uid, 'DailyProgress')),
         getDocs(collection(firebaseDb, 'users', uid, 'FoodLog')),
@@ -171,6 +174,7 @@ class StorageService {
         getDocs(collection(firebaseDb, 'users', uid, 'NotificationResponses')),
         getDocs(collection(firebaseDb, 'users', uid, 'PlanHistory')),
         getDocs(collection(firebaseDb, 'users', uid, 'CustomMealPlans')),
+        getDocs(collection(firebaseDb, 'users', uid, 'WaterSlots')),
       ]);
 
       const hasRemoteData =
@@ -259,11 +263,17 @@ class StorageService {
         JSON.stringify(customMealSnap.docs.map((d) => d.data() as CustomMealPlan))
       );
 
-      // Hydrate saved daily schedules
+      // Hydrate saved daily schedules & water slot responses
       scheduleSnap.docs.forEach((d) => {
         const items = d.data()?.items;
         if (Array.isArray(items)) {
           localStorage.setItem(`${KEYS.DAILY_SCHEDULE}_${d.id}`, JSON.stringify(items));
+        }
+      });
+      waterSlotsSnap.docs.forEach((d) => {
+        const records = d.data()?.records;
+        if (records && typeof records === 'object') {
+          localStorage.setItem(`${KEYS.WATER_SLOTS}_${d.id}`, JSON.stringify(records));
         }
       });
 
@@ -1193,6 +1203,28 @@ class StorageService {
 
   public savePlanChecklist(date: string, state: PlanChecklistState): void {
     localStorage.setItem(`${KEYS.PLAN_CHECKLIST}_${date}`, JSON.stringify(state));
+  }
+
+  // --- WATER TIMING SLOTS (Per-day responses synced to Firestore) ---
+  public getWaterSlotRecords(date: string): Record<string, WaterSlotRecord> {
+    const raw = localStorage.getItem(`${KEYS.WATER_SLOTS}_${date}`);
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw) as Record<string, WaterSlotRecord>;
+    } catch {
+      return {};
+    }
+  }
+
+  public saveWaterSlotRecords(date: string, records: Record<string, WaterSlotRecord>): void {
+    localStorage.setItem(`${KEYS.WATER_SLOTS}_${date}`, JSON.stringify(records));
+    if (firebaseDb && this.activeUid) {
+      setDoc(
+        doc(firebaseDb, 'users', this.activeUid, 'WaterSlots', date),
+        { date, records: stripUndefined(records), updatedAt: new Date().toISOString() },
+        { merge: true }
+      ).catch((e) => console.warn('Firestore water slots sync error:', e));
+    }
   }
 
   /**

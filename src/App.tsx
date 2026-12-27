@@ -12,6 +12,7 @@ import {
   isRemindersDismissedToday,
 } from './components/common/RemindersPopupModal';
 import { NotificationResponseModal } from './components/common/NotificationResponseModal';
+import { FloatingWaterBottle } from './components/common/FloatingWaterBottle';
 import { useAuth } from './context/AuthContext';
 import { NotificationResponseEntry } from './types';
 import { DashboardPage } from './pages/DashboardPage';
@@ -194,6 +195,9 @@ export const App: React.FC = () => {
 
       {/* Interactive Notification Response (Accept / Other Food / Skip) Modal */}
       <NotificationResponseModal />
+
+      {/* Floating Animated Water Bottle & Mini Water Intake Page */}
+      <FloatingWaterBottle />
 
       {/* Foreground FCM Notification Banner */}
       {foregroundNotice && (

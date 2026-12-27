@@ -236,9 +236,25 @@ export interface UserSettings {
   gender?: 'male' | 'female' | 'other';
   dailyFoodBudgetInr?: number;
   specializedPrograms?: SpecializedProgramId[];
+  waterPlanConfig?: WaterPlanConfig;
   loginStreakCount?: number;
   longestStreakCount?: number;
   lastVisitDate?: string; // YYYY-MM-DD (IST)
+}
+
+export interface WaterPlanConfig {
+  dailyTargetLiters: number;
+  notificationsEnabled: boolean;
+  timings: string[]; // 24-hour "HH:MM" strings, e.g. ["07:30", "09:30", ...]
+}
+
+export type WaterSlotResponse = 'pending' | 'drank' | 'skipped';
+
+export interface WaterSlotRecord {
+  time: string; // "HH:MM"
+  amountMl: number;
+  status: WaterSlotResponse;
+  respondedAt?: string;
 }
 
 export type SpecializedProgramId =
