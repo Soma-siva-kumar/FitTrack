@@ -145,7 +145,7 @@ export const PhoneAuthModal: React.FC = () => {
       onClick={closeAuthModal}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-charcoal-900 border border-charcoal-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-slate-700/60 shadow-2xl overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

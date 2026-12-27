@@ -30,7 +30,7 @@ export const DateHeader: React.FC = () => {
   };
 
   return (
-    <div className="bg-charcoal-900 border-b border-charcoal-800 px-4 py-3 sticky top-0 z-30 shadow-md">
+    <div className="bg-charcoal-900/65 backdrop-blur-lg border-b border-slate-800/70 px-4 py-3 sticky top-16 z-30 shadow-md">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Navigation arrows and Date indicator */}
         <div className="flex items-center gap-2">

@@ -271,7 +271,7 @@ export const RemindersPopupModal: React.FC<Props> = ({ isOpen, onClose }) => {
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-charcoal-900 border border-charcoal-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-slate-700/60 shadow-2xl overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

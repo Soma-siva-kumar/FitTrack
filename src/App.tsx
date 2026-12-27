@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
 import { BottomNav } from './components/common/BottomNav';
@@ -44,6 +44,7 @@ export const App: React.FC = () => {
   const { user, authLoading, userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
   const lastLoadedUidRef = useRef<string | null>(null);
   const hasAutoOpenedRemindersRef = useRef(false);
+  const location = useLocation();
 
   // Open NotificationResponseModal if launched by clicking a background push notification
   useEffect(() => {
@@ -108,17 +109,31 @@ export const App: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-charcoal-950 flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-xl shadow-emerald-950/60 animate-pulse">
-          <Flame className="w-6 h-6 text-charcoal-950 fill-charcoal-950" />
+      <div className="min-h-screen bg-charcoal-950 flex flex-col items-center justify-center space-y-5 relative overflow-hidden">
+        <div className="absolute w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl animate-float-slow pointer-events-none" />
+        <div className="absolute w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl animate-float-reverse pointer-events-none" />
+        <div className="relative">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-cyan-500 flex items-center justify-center shadow-glow-green animate-glow-pulse">
+            <Flame className="w-8 h-8 text-charcoal-950 fill-charcoal-950" />
+          </div>
+          <div className="absolute -inset-2 rounded-3xl border border-emerald-400/25 animate-ping" />
         </div>
-        <p className="text-sm font-semibold text-slate-300">Loading FitTrack...</p>
+        <div className="text-center space-y-1 relative">
+          <p className="text-lg font-black text-gradient-brand tracking-tight">FitTrack</p>
+          <p className="text-xs font-medium text-slate-400">Preparing your personalized dashboard...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-charcoal-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-charcoal-950 text-slate-100 flex flex-col relative overflow-x-clip">
+      {/* Ambient background aurora orbs (GPU-composited, non-interactive) */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-500/[0.08] blur-[100px] animate-float-slow" />
+        <div className="absolute top-1/4 -right-24 w-80 h-80 rounded-full bg-cyan-500/[0.07] blur-[100px] animate-float-reverse" />
+        <div className="absolute bottom-0 left-1/3 w-96 h-96 rounded-full bg-violet-500/[0.06] blur-[110px] animate-float-slow" />
+      </div>
       {/* Top Navbar */}
       <Navbar
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
@@ -133,23 +148,25 @@ export const App: React.FC = () => {
         {/* Desktop Sidebar */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        {/* Main Content Area */}
+        {/* Main Content Area with smooth route entrance animation */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/plans" element={<PlansPage />} />
-            <Route path="/schedule" element={<DailySchedulePage />} />
-            <Route path="/checkin" element={<CheckinPage />} />
-            <Route path="/food" element={<FoodPage />} />
-            <Route path="/workouts" element={<WorkoutPage />} />
-            <Route path="/abs" element={<AbsPage />} />
-            <Route path="/weight" element={<WeightTrackerPage />} />
-            <Route path="/measurements" element={<MeasurementsPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <div key={location.pathname} className="animate-page-in">
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/plans" element={<PlansPage />} />
+              <Route path="/schedule" element={<DailySchedulePage />} />
+              <Route path="/checkin" element={<CheckinPage />} />
+              <Route path="/food" element={<FoodPage />} />
+              <Route path="/workouts" element={<WorkoutPage />} />
+              <Route path="/abs" element={<AbsPage />} />
+              <Route path="/weight" element={<WeightTrackerPage />} />
+              <Route path="/measurements" element={<MeasurementsPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </main>
       </div>
 

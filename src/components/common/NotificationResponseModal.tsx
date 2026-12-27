@@ -87,7 +87,7 @@ export const NotificationResponseModal: React.FC = () => {
       onClick={closeResponseModal}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-charcoal-900 border border-emerald-700/60 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-emerald-500/50 shadow-2xl overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -80,9 +80,9 @@ export const ChallengeProgressCard: React.FC = () => {
               </span>
               <span className="text-white font-bold">{planProgress.percent}%</span>
             </div>
-            <div className="w-full bg-charcoal-800 h-3 rounded-full overflow-hidden p-0.5 border border-charcoal-700/50">
+            <div className="w-full bg-charcoal-800/90 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-300 rounded-full transition-all duration-700 shadow-sm"
+                className="progress-shimmer h-full bg-gradient-to-r from-emerald-500 via-green-400 to-cyan-400 rounded-full transition-all duration-700 shadow-glow-green"
                 style={{ width: `${planProgress.percent}%` }}
               />
             </div>
@@ -116,7 +116,7 @@ export const ChallengeProgressCard: React.FC = () => {
 
           <Link
             to="/plans"
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-md"
+            className="px-4 py-2 rounded-xl btn-primary text-xs flex items-center gap-1.5"
           >
             <span>Open Plans</span>
             <ArrowRight className="w-3.5 h-3.5" />
