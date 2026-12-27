@@ -25,7 +25,8 @@ interface Props {
 }
 
 export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
-  const { dailySchedule, toggleScheduleItem, selectedDate, settings } = useFitness();
+  const { dailySchedule, toggleScheduleItem, openResponseModal, selectedDate, settings } =
+    useFitness();
   const [activeFilter, setActiveFilter] = useState<'all' | 'missed' | 'meals' | 'workouts'>('all');
   const adherence = useTimetableAdherence(dailySchedule, selectedDate);
   const isPastDate = adherence.dateRelation === 'past';
@@ -304,18 +305,41 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
               </div>
             </div>
 
-            {/* Right: Quick Action Link */}
-            {item.actionLink && (
-              <div className="w-full sm:w-auto flex justify-end pt-2 sm:pt-0">
+            {/* Right: Respond (Accept / Other Food) + Quick Action Link */}
+            <div className="w-full sm:w-auto flex items-center justify-end gap-2 pt-2 sm:pt-0">
+              <button
+                type="button"
+                onClick={() =>
+                  openResponseModal({
+                    title: item.title,
+                    body: item.description,
+                    category:
+                      item.category === 'meal' ||
+                      item.category === 'snack' ||
+                      item.category === 'workout' ||
+                      item.category === 'hydration'
+                        ? item.category
+                        : 'general',
+                    scheduledTime: item.time,
+                    scheduleItemId: item.id,
+                    date: item.date || selectedDate,
+                  })
+                }
+                className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-700/60 text-emerald-300 text-xs font-bold transition"
+                title="Accept, log another food item, or skip"
+              >
+                Respond
+              </button>
+              {item.actionLink && (
                 <Link
                   to={item.actionLink}
                   className="px-3 py-1.5 rounded-lg bg-charcoal-900 hover:bg-emerald-950/60 border border-charcoal-750 hover:border-emerald-700/60 text-slate-200 hover:text-emerald-300 text-xs font-medium transition flex items-center gap-1"
                 >
-                  <span>Open Details</span>
+                  <span>Open</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
-              </div>
-            )}
+              )}
+            </div>
           </div>
           );
         })}

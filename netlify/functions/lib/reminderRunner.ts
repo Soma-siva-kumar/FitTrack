@@ -38,12 +38,13 @@ function pickReminderMessage(
   workoutReminders: boolean,
   mealReminders: boolean,
   waterReminders: boolean
-): { title: string; body: string; url: string } {
+): { title: string; body: string; url: string; category: string } {
   if (hour < 11 && workoutReminders) {
     return {
       title: 'Morning Workout Check-in',
       body: 'Ready for today’s FitTrack session? Warm up and log your sets!',
       url: '/workouts',
+      category: 'workout',
     };
   }
   if (hour >= 11 && hour < 16 && mealReminders) {
@@ -51,6 +52,7 @@ function pickReminderMessage(
       title: 'Nutrition & Protein Reminder',
       body: 'Have you logged lunch yet? Keep pushing toward your daily protein goal.',
       url: '/food',
+      category: 'meal',
     };
   }
   if (hour >= 16 && workoutReminders) {
@@ -58,6 +60,7 @@ function pickReminderMessage(
       title: 'Evening Fitness Check-in',
       body: 'Finish strong — log your evening workout, meals, and water intake.',
       url: '/checkin',
+      category: 'workout',
     };
   }
   if (waterReminders) {
@@ -65,12 +68,14 @@ function pickReminderMessage(
       title: 'Hydration Reminder',
       body: 'Grab a glass of water and update your daily water tracker.',
       url: '/checkin',
+      category: 'hydration',
     };
   }
   return {
     title: 'FitTrack Daily Reminder',
     body: 'Time to update today’s workout, food, and progress log!',
     url: '/',
+    category: 'general',
   };
 }
 
@@ -163,6 +168,8 @@ export async function runScheduledReminderSweep(now = new Date()): Promise<Sweep
           title: msg.title,
           body: msg.body,
           url: msg.url,
+          category: msg.category,
+          scheduledTime: matchingTime,
           tag: `fittrack-${slotKey}`,
         },
         webpush: {

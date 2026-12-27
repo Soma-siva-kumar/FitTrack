@@ -2,9 +2,11 @@ import * as XLSX from 'xlsx';
 import {
   BodyMeasurementEntry,
   DailyProgress,
+  DailyScheduleItem,
   ExerciseItem,
   FoodItem,
   MealTemplate,
+  NotificationResponseEntry,
   UserSettings,
   WorkoutLogEntry,
   WorkoutPlanDay,
@@ -19,6 +21,8 @@ export interface ExportDataPayload {
   exerciseLibrary: ExerciseItem[];
   measurements: BodyMeasurementEntry[];
   settings: UserSettings;
+  notificationResponses?: NotificationResponseEntry[];
+  dailySchedule?: DailyScheduleItem[];
 }
 
 /**
@@ -207,6 +211,86 @@ export function exportFullExcelWorkbook(payload: ExportDataPayload, filename = '
   const wsSettings = XLSX.utils.json_to_sheet(settingsData);
   wsSettings['!cols'] = getColumnWidths(settingsData);
   XLSX.utils.book_append_sheet(wb, wsSettings, 'Settings');
+
+  // 9. NotificationResponses tab (Accepted / Took Other Food / Skipped with date & timetable)
+  const responses = payload.notificationResponses || [];
+  const responseData =
+    responses.length > 0
+      ? responses.map((r) => ({
+          'ID': r.id,
+          'Date (YYYY-MM-DD)': r.date,
+          'Scheduled Time': r.scheduledTime ?? '',
+          'Responded Time': r.time,
+          'Timetable Item / Notification': r.title,
+          'Category': r.category.toUpperCase(),
+          'Response':
+            r.response === 'accepted'
+              ? 'ACCEPTED'
+              : r.response === 'ate_other'
+              ? 'TOOK OTHER FOOD'
+              : 'SKIPPED',
+          'Other Food Entered': r.alternativeFoodName ?? '',
+          'Quantity': r.alternativeQuantity ?? '',
+          'Unit': r.alternativeUnit ?? '',
+          'Calories (kcal)': r.alternativeCalories ?? '',
+          'Protein (g)': r.alternativeProtein ?? '',
+          'Notes': r.notes ?? '',
+          'Responded At (ISO)': r.respondedAt,
+        }))
+      : [
+          {
+            'ID': '',
+            'Date (YYYY-MM-DD)': '',
+            'Scheduled Time': '',
+            'Responded Time': '',
+            'Timetable Item / Notification': 'No notification responses recorded yet',
+            'Category': '',
+            'Response': '',
+            'Other Food Entered': '',
+            'Quantity': '',
+            'Unit': '',
+            'Calories (kcal)': '',
+            'Protein (g)': '',
+            'Notes': '',
+            'Responded At (ISO)': '',
+          },
+        ];
+  const wsResponses = XLSX.utils.json_to_sheet(responseData);
+  wsResponses['!cols'] = getColumnWidths(responseData);
+  XLSX.utils.book_append_sheet(wb, wsResponses, 'NotificationResponses');
+
+  // 10. TimetableSnapshot tab (Active day's timetable paired with responses)
+  const scheduleItems = payload.dailySchedule || [];
+  if (scheduleItems.length > 0) {
+    const scheduleData = scheduleItems.map((item) => {
+      const matchedResponse = responses.find(
+        (r) =>
+          r.date === item.date &&
+          (r.scheduleItemId === item.id || r.scheduledTime === item.time)
+      );
+      return {
+        'Date': item.date,
+        'Time': item.time,
+        'Category': item.category.toUpperCase(),
+        'Planned Item': item.title,
+        'Completed': item.completed ? 'YES' : 'NO',
+        'Response': matchedResponse
+          ? matchedResponse.response === 'accepted'
+            ? 'ACCEPTED'
+            : matchedResponse.response === 'ate_other'
+            ? 'TOOK OTHER FOOD'
+            : 'SKIPPED'
+          : 'PENDING',
+        'Other Food Taken': matchedResponse?.alternativeFoodName ?? '',
+        'Alt Calories (kcal)': matchedResponse?.alternativeCalories ?? '',
+        'Alt Protein (g)': matchedResponse?.alternativeProtein ?? '',
+        'Notes': matchedResponse?.notes ?? '',
+      };
+    });
+    const wsSchedule = XLSX.utils.json_to_sheet(scheduleData);
+    wsSchedule['!cols'] = getColumnWidths(scheduleData);
+    XLSX.utils.book_append_sheet(wb, wsSchedule, 'TimetableLog');
+  }
 
   // Trigger browser download
   XLSX.writeFile(wb, filename);

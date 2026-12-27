@@ -32,14 +32,29 @@ if (config.apiKey && config.projectId && config.messagingSenderId && config.appI
       icon: '/favicon.svg',
       badge: '/favicon.svg',
       tag: payload?.data?.tag || 'fittrack-reminder',
-      data: { url: targetUrl },
+      data: {
+        url: targetUrl,
+        title,
+        body,
+        category: payload?.data?.category || 'general',
+        scheduledTime: payload?.data?.scheduledTime || '',
+      },
     });
   });
 }
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || '/';
+  const data = event.notification?.data || {};
+  const params = new URLSearchParams({
+    respond: '1',
+    title: data.title || 'FitTrack Reminder',
+    body: data.body || '',
+    category: data.category || 'general',
+    time: data.scheduledTime || '',
+  });
+  const baseUrl = data.url || '/';
+  const targetUrl = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${params.toString()}`;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

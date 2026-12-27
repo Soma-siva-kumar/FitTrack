@@ -10,6 +10,7 @@ import {
   WorkoutPlanDay,
   FitnessGoal,
   DailyScheduleItem,
+  NotificationResponseEntry,
 } from '../types';
 import { DEFAULT_USER_SETTINGS, EXERCISE_LIBRARY, INITIAL_MEAL_TEMPLATES } from './seedData';
 import { generateInitial82DaySchedule } from './workoutGenerator';
@@ -43,6 +44,7 @@ const KEYS = {
   BODY_MEASUREMENTS: 'ft82_body_measurements',
   SETTINGS: 'ft82_settings',
   DAILY_SCHEDULE: 'ft82_daily_schedule',
+  NOTIFICATION_RESPONSES: 'ft82_notification_responses',
   INITIALIZED: 'ft82_initialized_v1',
 };
 
@@ -54,6 +56,7 @@ const FIRESTORE_COLLECTIONS = [
   'WorkoutLog',
   'ExerciseLibrary',
   'BodyMeasurements',
+  'NotificationResponses',
 ] as const;
 
 function stripUndefined<T>(value: T): T {
@@ -145,6 +148,7 @@ class StorageService {
         exerciseSnap,
         measSnap,
         scheduleSnap,
+        responseSnap,
       ] = await Promise.all([
         getDocs(collection(firebaseDb, 'users', uid, 'DailyProgress')),
         getDocs(collection(firebaseDb, 'users', uid, 'FoodLog')),
@@ -154,6 +158,7 @@ class StorageService {
         getDocs(collection(firebaseDb, 'users', uid, 'ExerciseLibrary')),
         getDocs(collection(firebaseDb, 'users', uid, 'BodyMeasurements')),
         getDocs(collection(firebaseDb, 'users', uid, 'DailySchedule')),
+        getDocs(collection(firebaseDb, 'users', uid, 'NotificationResponses')),
       ]);
 
       const hasRemoteData =
@@ -228,6 +233,10 @@ class StorageService {
       localStorage.setItem(
         KEYS.BODY_MEASUREMENTS,
         JSON.stringify(measSnap.docs.map((d) => d.data() as BodyMeasurementEntry))
+      );
+      localStorage.setItem(
+        KEYS.NOTIFICATION_RESPONSES,
+        JSON.stringify(responseSnap.docs.map((d) => d.data() as NotificationResponseEntry))
       );
 
       // Hydrate saved daily schedules
@@ -924,6 +933,7 @@ class StorageService {
       pushItems('WorkoutLog', this.getWorkoutLogs());
       pushItems('ExerciseLibrary', this.getExerciseLibrary());
       pushItems('BodyMeasurements', this.getMeasurements());
+      pushItems('NotificationResponses', this.getNotificationResponses());
 
       // Commit in Firestore batches of max 400 operations
       const CHUNK_SIZE = 400;
@@ -1019,6 +1029,40 @@ class StorageService {
     );
     this.saveDailySchedule(date, updated);
     return updated;
+  }
+
+  // --- NOTIFICATION RESPONSES (Accepted / Ate Other Food / Skipped) ---
+  public getNotificationResponses(date?: string): NotificationResponseEntry[] {
+    const raw = localStorage.getItem(KEYS.NOTIFICATION_RESPONSES);
+    let all: NotificationResponseEntry[] = [];
+    if (raw) {
+      try {
+        all = JSON.parse(raw);
+      } catch {
+        all = [];
+      }
+    }
+    const filtered = date ? all.filter((r) => r.date === date) : all;
+    return filtered.sort((a, b) => b.respondedAt.localeCompare(a.respondedAt));
+  }
+
+  public async saveNotificationResponse(
+    entry: NotificationResponseEntry
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const all = this.getNotificationResponses();
+      const idx = all.findIndex((r) => r.id === entry.id);
+      if (idx >= 0) {
+        all[idx] = entry;
+      } else {
+        all.unshift(entry);
+      }
+      localStorage.setItem(KEYS.NOTIFICATION_RESPONSES, JSON.stringify(all));
+      await this.postCloudRecord('NotificationResponses', entry);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: (err as Error).message };
+    }
   }
 
   /**

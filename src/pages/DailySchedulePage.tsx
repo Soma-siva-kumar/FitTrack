@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFitness } from '../context/FitnessContext';
 import { DailyTimetableCard } from '../components/schedule/DailyTimetableCard';
+import { NotificationResponsesCard } from '../components/schedule/NotificationResponsesCard';
 import { PlanConfigModal } from '../components/settings/PlanConfigModal';
 import { formatDisplayDate } from '../utils/dateUtils';
 import { RESEARCH_CITATIONS } from '../services/recommendationEngine';
@@ -79,6 +80,9 @@ export const DailySchedulePage: React.FC = () => {
 
       {/* Main Interactive Daily Timetable */}
       <DailyTimetableCard onOpenPlanConfig={() => setConfigModalOpen(true)} />
+
+      {/* Daily Notification Responses & Substituted Food Log */}
+      <NotificationResponsesCard />
 
       {/* Research-Backed Guidelines & Science Notes */}
       <div className="card-elevated p-5 space-y-4">

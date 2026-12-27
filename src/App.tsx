@@ -11,7 +11,9 @@ import {
   RemindersPopupModal,
   isRemindersDismissedToday,
 } from './components/common/RemindersPopupModal';
+import { NotificationResponseModal } from './components/common/NotificationResponseModal';
 import { useAuth } from './context/AuthContext';
+import { NotificationResponseEntry } from './types';
 import { DashboardPage } from './pages/DashboardPage';
 import { CheckinPage } from './pages/CheckinPage';
 import { FoodPage } from './pages/FoodPage';
@@ -30,10 +32,46 @@ export const App: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [remindersModalOpen, setRemindersModalOpen] = useState(false);
-  const { isLoading, applyRemoteProfile, loadUserCloudData, clearUserCloudSession } = useFitness();
+  const {
+    isLoading,
+    applyRemoteProfile,
+    loadUserCloudData,
+    clearUserCloudSession,
+    openResponseModal,
+  } = useFitness();
   const { user, authLoading, userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
   const lastLoadedUidRef = useRef<string | null>(null);
   const hasAutoOpenedRemindersRef = useRef(false);
+
+  // Open NotificationResponseModal if launched by clicking a background push notification
+  useEffect(() => {
+    if (isLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('respond') === '1') {
+      const rawCat = params.get('category') || 'general';
+      const validCats = ['meal', 'snack', 'workout', 'hydration', 'general'];
+      const category = (
+        validCats.includes(rawCat) ? rawCat : 'general'
+      ) as NotificationResponseEntry['category'];
+
+      openResponseModal({
+        title: params.get('title') || 'FitTrack Reminder',
+        body: params.get('body') || undefined,
+        category,
+        scheduledTime: params.get('time') || undefined,
+      });
+
+      // Clean URL params so refreshing doesn't re-open the modal
+      params.delete('respond');
+      params.delete('title');
+      params.delete('body');
+      params.delete('category');
+      params.delete('time');
+      const nextSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  }, [isLoading, openResponseModal]);
 
   // Automatically pop up today's reminders once when opening the website
   useEffect(() => {
@@ -132,25 +170,46 @@ export const App: React.FC = () => {
         onClose={() => setRemindersModalOpen(false)}
       />
 
+      {/* Interactive Notification Response (Accept / Other Food / Skip) Modal */}
+      <NotificationResponseModal />
+
       {/* Foreground FCM Notification Banner */}
       {foregroundNotice && (
-        <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl bg-charcoal-900 border border-emerald-500/50 shadow-2xl p-4 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-            <Bell className="w-4 h-4 text-emerald-400" />
+        <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl bg-charcoal-900 border border-emerald-500/60 shadow-2xl p-4 space-y-2.5">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+              <Bell className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-white">{foregroundNotice.title}</p>
+              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                {foregroundNotice.body}
+              </p>
+            </div>
+            <button
+              onClick={clearForegroundNotice}
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-white p-1"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-white">{foregroundNotice.title}</p>
-            <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-              {foregroundNotice.body}
-            </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                openResponseModal({
+                  title: foregroundNotice.title,
+                  body: foregroundNotice.body,
+                  category: 'general',
+                });
+                clearForegroundNotice();
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition"
+            >
+              Accept / Log Response
+            </button>
           </div>
-          <button
-            onClick={clearForegroundNotice}
-            aria-label="Dismiss notification"
-            className="text-slate-400 hover:text-white p-1"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
     </div>

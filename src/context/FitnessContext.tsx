@@ -14,6 +14,8 @@ import {
   WorkoutPlanDay,
   DailyScheduleItem,
   FitnessGoal,
+  NotificationResponseEntry,
+  NotificationResponseStatus,
 } from '../types';
 import { storageService } from '../services/storageService';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
@@ -25,6 +27,15 @@ import {
   getChallengeDayNumber,
 } from '../utils/dateUtils';
 import confetti from 'canvas-confetti';
+
+export interface ResponseModalRequest {
+  title: string;
+  body?: string;
+  category?: NotificationResponseEntry['category'];
+  scheduledTime?: string;
+  scheduleItemId?: string;
+  date?: string;
+}
 
 interface FitnessContextType {
   selectedDate: string;
@@ -63,6 +74,25 @@ interface FitnessContextType {
   weightProjection: WeightGainProjection;
   dailySchedule: DailyScheduleItem[];
   toggleScheduleItem: (itemId: string) => void;
+  notificationResponses: NotificationResponseEntry[];
+  allNotificationResponses: NotificationResponseEntry[];
+  recordNotificationResponse: (input: {
+    date?: string;
+    scheduledTime?: string;
+    scheduleItemId?: string;
+    title: string;
+    category: NotificationResponseEntry['category'];
+    response: NotificationResponseStatus;
+    alternativeFoodName?: string;
+    alternativeQuantity?: number;
+    alternativeUnit?: string;
+    alternativeCalories?: number;
+    alternativeProtein?: number;
+    notes?: string;
+  }) => Promise<boolean>;
+  responseModalRequest: ResponseModalRequest | null;
+  openResponseModal: (req: ResponseModalRequest) => void;
+  closeResponseModal: () => void;
   regeneratePlanForGoal: (goal: FitnessGoal, options?: Partial<UserSettings>) => Promise<boolean>;
   stats: ChallengeStats;
   cloudStatus: CloudStatus;
@@ -97,6 +127,12 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [exerciseLibrary, setExerciseLibrary] = useState<ExerciseItem[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurementEntry[]>([]);
   const [dailySchedule, setDailySchedule] = useState<DailyScheduleItem[]>([]);
+  const [allNotificationResponses, setAllNotificationResponses] = useState<
+    NotificationResponseEntry[]
+  >([]);
+  const [responseModalRequest, setResponseModalRequest] = useState<ResponseModalRequest | null>(
+    null
+  );
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>(storageService.getCloudStatus());
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -121,6 +157,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMealTemplates(storageService.getMealTemplates());
       setExerciseLibrary(storageService.getExerciseLibrary());
       setMeasurements(storageService.getMeasurements());
+      setAllNotificationResponses(storageService.getNotificationResponses());
       setDailySchedule(storageService.getDailySchedule(selectedDate));
 
       // Check cloud connectivity
@@ -645,9 +682,159 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       exerciseLibrary,
       measurements,
       settings,
+      notificationResponses: allNotificationResponses,
+      dailySchedule,
     });
-    showToast('Excel workbook exported successfully!');
-  }, [dailyProgressList, foodLogs, mealTemplates, workoutPlans, workoutLogs, exerciseLibrary, measurements, settings, showToast]);
+    showToast('Excel workbook exported (includes NotificationResponses & TimetableLog tabs)!');
+  }, [
+    dailyProgressList,
+    foodLogs,
+    mealTemplates,
+    workoutPlans,
+    workoutLogs,
+    exerciseLibrary,
+    measurements,
+    settings,
+    allNotificationResponses,
+    dailySchedule,
+    showToast,
+  ]);
+
+  const notificationResponses = useMemo(
+    () => allNotificationResponses.filter((r) => r.date === selectedDate),
+    [allNotificationResponses, selectedDate]
+  );
+
+  const openResponseModal = useCallback((req: ResponseModalRequest) => {
+    setResponseModalRequest(req);
+  }, []);
+
+  const closeResponseModal = useCallback(() => {
+    setResponseModalRequest(null);
+  }, []);
+
+  const inferMealType = (title: string, category: NotificationResponseEntry['category']): MealType => {
+    const lower = title.toLowerCase();
+    if (lower.includes('breakfast')) return 'breakfast';
+    if (lower.includes('lunch')) return 'lunch';
+    if (lower.includes('dinner')) return 'dinner';
+    if (lower.includes('pre-workout') || lower.includes('pre workout')) return 'pre_workout';
+    if (lower.includes('post-workout') || lower.includes('post workout')) return 'post_workout';
+    if (category === 'snack' || lower.includes('snack')) return 'snack';
+    return 'meal' === category ? 'lunch' : 'snack';
+  };
+
+  const recordNotificationResponse = useCallback(
+    async (input: {
+      date?: string;
+      scheduledTime?: string;
+      scheduleItemId?: string;
+      title: string;
+      category: NotificationResponseEntry['category'];
+      response: NotificationResponseStatus;
+      alternativeFoodName?: string;
+      alternativeQuantity?: number;
+      alternativeUnit?: string;
+      alternativeCalories?: number;
+      alternativeProtein?: number;
+      notes?: string;
+    }): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const targetDate = input.date || selectedDate;
+        const now = new Date();
+        const nowTimeLabel = new Intl.DateTimeFormat('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        }).format(now);
+
+        const entry: NotificationResponseEntry = {
+          id: `nresp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date: targetDate,
+          time: nowTimeLabel,
+          scheduledTime: input.scheduledTime,
+          scheduleItemId: input.scheduleItemId,
+          title: input.title,
+          category: input.category,
+          response: input.response,
+          alternativeFoodName: input.alternativeFoodName?.trim() || undefined,
+          alternativeQuantity: input.alternativeQuantity,
+          alternativeUnit: input.alternativeUnit,
+          alternativeCalories: input.alternativeCalories,
+          alternativeProtein: input.alternativeProtein,
+          notes: input.notes?.trim() || undefined,
+          respondedAt: now.toISOString(),
+        };
+
+        await storageService.saveNotificationResponse(entry);
+        setAllNotificationResponses(storageService.getNotificationResponses());
+
+        // If user ate another food item, also log it straight into FoodLog & recalculate nutrition
+        if (input.response === 'ate_other' && entry.alternativeFoodName) {
+          const foodEntry: FoodItem = {
+            id: `food_alt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            date: targetDate,
+            mealType: inferMealType(input.title, input.category),
+            foodName: entry.alternativeFoodName,
+            quantity: input.alternativeQuantity || 1,
+            unit: input.alternativeUnit || 'serving',
+            calories: Number(input.alternativeCalories || 0),
+            protein: Number(input.alternativeProtein || 0),
+            carbs: 0,
+            fats: 0,
+            isEstimate: true,
+            time: input.scheduledTime || nowTimeLabel,
+            notes: `Other food instead of "${input.title}"${input.notes ? ` — ${input.notes}` : ''}`,
+            createdAt: now.toISOString(),
+          };
+          await storageService.addFoodLog(foodEntry);
+          setFoodLogs(storageService.getFoodLogs());
+          setDailyProgressList(storageService.getDailyProgressList());
+        }
+
+        // Automatically mark matched timetable item completed for Accepted or Took Other Food
+        if (input.response === 'accepted' || input.response === 'ate_other') {
+          const currentItems = storageService.getDailySchedule(targetDate);
+          const match = currentItems.find(
+            (i) =>
+              (input.scheduleItemId && i.id === input.scheduleItemId) ||
+              (input.scheduledTime && i.time === input.scheduledTime) ||
+              i.title.toLowerCase() === input.title.toLowerCase()
+          );
+          if (match && !match.completed) {
+            const updatedItems = storageService.toggleScheduleItem(targetDate, match.id);
+            if (targetDate === selectedDate) {
+              setDailySchedule(updatedItems);
+            }
+          }
+        }
+
+        if (input.response === 'accepted') {
+          showToast(`Accepted & saved "${input.title}" to your daily progress!`, 'success');
+        } else if (input.response === 'ate_other') {
+          showToast(
+            `Saved "${entry.alternativeFoodName}" to your Food Log & Excel timetable sheet!`,
+            'success'
+          );
+        } else {
+          showToast(`Recorded as skipped for "${input.title}".`, 'info');
+        }
+
+        return true;
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : 'Failed to save notification response.',
+          'error'
+        );
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [selectedDate, showToast]
+  );
 
   const toggleScheduleItem = useCallback((itemId: string) => {
     const updated = storageService.toggleScheduleItem(selectedDate, itemId);
@@ -711,6 +898,12 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     weightProjection,
     dailySchedule,
     toggleScheduleItem,
+    notificationResponses,
+    allNotificationResponses,
+    recordNotificationResponse,
+    responseModalRequest,
+    openResponseModal,
+    closeResponseModal,
     regeneratePlanForGoal,
     stats,
     cloudStatus,

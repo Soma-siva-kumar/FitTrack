@@ -291,3 +291,23 @@ export interface AuthUserSummary {
   uid: string;
   phoneNumber: string | null;
 }
+
+export type NotificationResponseStatus = 'accepted' | 'ate_other' | 'skipped';
+
+export interface NotificationResponseEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // e.g. "01:15 PM"
+  scheduledTime?: string; // Timetable scheduled time if matched
+  scheduleItemId?: string;
+  title: string; // Timetable item or notification title
+  category: 'meal' | 'snack' | 'workout' | 'hydration' | 'general';
+  response: NotificationResponseStatus;
+  alternativeFoodName?: string;
+  alternativeQuantity?: number;
+  alternativeUnit?: string;
+  alternativeCalories?: number;
+  alternativeProtein?: number;
+  notes?: string;
+  respondedAt: string; // ISO timestamp
+}
