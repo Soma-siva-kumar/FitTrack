@@ -22,8 +22,8 @@ export const CloudStatusBadge: React.FC<Props> = ({ onOpenSetup }) => {
     return (
       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/80">
         <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-        <span className="hidden sm:inline">Google Sheets Connected</span>
-        <span className="sm:hidden">Cloud</span>
+        <span className="hidden sm:inline">Firebase Cloud Synced</span>
+        <span className="sm:hidden">Synced</span>
       </div>
     );
   }
@@ -31,7 +31,7 @@ export const CloudStatusBadge: React.FC<Props> = ({ onOpenSetup }) => {
   return (
     <button
       onClick={onOpenSetup}
-      title="Click to view Google Sheets setup instructions"
+      title="Click to view Firebase Firestore cloud sync setup"
       className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-950/50 text-amber-300 border border-amber-800/80 hover:bg-amber-900/40 transition-colors cursor-pointer"
     >
       <CloudOff className="w-3.5 h-3.5 text-amber-400" />

@@ -21,6 +21,17 @@ import {
   generateDailyTimetable,
 } from './recommendationEngine';
 
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import { firebaseConfig, firebaseDb, isFirebaseConfigured } from './firebase';
+
 // LocalStorage Keys
 const KEYS = {
   DAILY_PROGRESS: 'ft82_daily_progress',
@@ -35,12 +46,221 @@ const KEYS = {
   INITIALIZED: 'ft82_initialized_v1',
 };
 
+const FIRESTORE_COLLECTIONS = [
+  'DailyProgress',
+  'FoodLog',
+  'MealTemplates',
+  'WorkoutPlan',
+  'WorkoutLog',
+  'ExerciseLibrary',
+  'BodyMeasurements',
+] as const;
+
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 class StorageService {
   private cloudStatus: CloudStatus = {
-    configured: false,
+    configured: isFirebaseConfigured,
     connected: false,
     isDemoMode: true,
   };
+  private activeUid: string | null = null;
+  private activePhone: string | null = null;
+
+  public setActiveUser(uid: string | null, phoneNumber?: string | null): void {
+    this.activeUid = uid;
+    this.activePhone = phoneNumber ?? null;
+    if (!uid) {
+      this.cloudStatus = {
+        configured: isFirebaseConfigured,
+        connected: false,
+        isDemoMode: true,
+        errorMessage: isFirebaseConfigured
+          ? 'Sign in with mobile OTP to sync your personal data to Firebase.'
+          : 'Firebase is not configured yet. Add VITE_FIREBASE_* keys to .env.',
+      };
+    }
+  }
+
+  public getActiveUid(): string | null {
+    return this.activeUid;
+  }
+
+  public clearLocalUserData(): void {
+    Object.values(KEYS).forEach((k) => {
+      if (k !== KEYS.INITIALIZED) {
+        localStorage.removeItem(k);
+      }
+    });
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(KEYS.DAILY_SCHEDULE)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    localStorage.removeItem(KEYS.INITIALIZED);
+    this.initializeLocalDatabase();
+  }
+
+  /**
+   * Load the logged-in user's entire fitness dataset from Firebase Cloud Firestore
+   * under users/{uid}/... (replacing the previous single shared Google Sheet).
+   * If this is a brand-new user with no Firestore records yet, seeds defaults into Firestore.
+   */
+  public async loadAllFromFirestore(
+    uid: string,
+    phoneNumber?: string | null
+  ): Promise<{ success: boolean; seeded: boolean; error?: string }> {
+    this.setActiveUser(uid, phoneNumber);
+    if (!firebaseDb) {
+      return { success: false, seeded: false, error: 'Firebase Firestore is not configured.' };
+    }
+
+    try {
+      const userRef = doc(firebaseDb, 'users', uid);
+      const userSnap = await getDoc(userRef);
+
+      const [
+        dailySnap,
+        foodSnap,
+        templateSnap,
+        planSnap,
+        workoutLogSnap,
+        exerciseSnap,
+        measSnap,
+        scheduleSnap,
+      ] = await Promise.all([
+        getDocs(collection(firebaseDb, 'users', uid, 'DailyProgress')),
+        getDocs(collection(firebaseDb, 'users', uid, 'FoodLog')),
+        getDocs(collection(firebaseDb, 'users', uid, 'MealTemplates')),
+        getDocs(collection(firebaseDb, 'users', uid, 'WorkoutPlan')),
+        getDocs(collection(firebaseDb, 'users', uid, 'WorkoutLog')),
+        getDocs(collection(firebaseDb, 'users', uid, 'ExerciseLibrary')),
+        getDocs(collection(firebaseDb, 'users', uid, 'BodyMeasurements')),
+        getDocs(collection(firebaseDb, 'users', uid, 'DailySchedule')),
+      ]);
+
+      const hasRemoteData =
+        !dailySnap.empty ||
+        !foodSnap.empty ||
+        !templateSnap.empty ||
+        !planSnap.empty ||
+        !workoutLogSnap.empty ||
+        !exerciseSnap.empty ||
+        !measSnap.empty;
+
+      if (!hasRemoteData) {
+        // Brand-new Firebase user: ensure clean starter defaults and seed their private Firestore space
+        this.initializeLocalDatabase();
+        const seedRes = await this.syncAllToCloud();
+        this.cloudStatus = {
+          configured: true,
+          connected: seedRes.success,
+          sheetId: `Firebase Firestore (${firebaseConfig.projectId})`,
+          serviceAccountEmail: phoneNumber || uid,
+          isDemoMode: !seedRes.success,
+          lastSyncTime: new Date().toISOString(),
+          errorMessage: seedRes.success ? undefined : seedRes.message,
+        };
+        return { success: seedRes.success, seeded: true, error: seedRes.success ? undefined : seedRes.message };
+      }
+
+      // Hydrate settings from users/{uid}.profile
+      const userData = userSnap.exists() ? userSnap.data() : {};
+      const remoteSettings =
+        userData.profile && typeof userData.profile === 'object'
+          ? { ...DEFAULT_USER_SETTINGS, ...(userData.profile as Partial<UserSettings>) }
+          : DEFAULT_USER_SETTINGS;
+      localStorage.setItem(KEYS.SETTINGS, JSON.stringify(remoteSettings));
+
+      localStorage.setItem(
+        KEYS.DAILY_PROGRESS,
+        JSON.stringify(dailySnap.docs.map((d) => d.data() as DailyProgress))
+      );
+      localStorage.setItem(
+        KEYS.FOOD_LOGS,
+        JSON.stringify(foodSnap.docs.map((d) => d.data() as FoodItem))
+      );
+      localStorage.setItem(
+        KEYS.MEAL_TEMPLATES,
+        JSON.stringify(
+          templateSnap.empty
+            ? INITIAL_MEAL_TEMPLATES
+            : templateSnap.docs.map((d) => d.data() as MealTemplate)
+        )
+      );
+      localStorage.setItem(
+        KEYS.WORKOUT_PLANS,
+        JSON.stringify(
+          planSnap.empty
+            ? generateInitial82DaySchedule()
+            : planSnap.docs.map((d) => d.data() as WorkoutPlanDay)
+        )
+      );
+      localStorage.setItem(
+        KEYS.WORKOUT_LOGS,
+        JSON.stringify(workoutLogSnap.docs.map((d) => d.data() as WorkoutLogEntry))
+      );
+      localStorage.setItem(
+        KEYS.EXERCISE_LIBRARY,
+        JSON.stringify(
+          exerciseSnap.empty
+            ? EXERCISE_LIBRARY
+            : exerciseSnap.docs.map((d) => d.data() as ExerciseItem)
+        )
+      );
+      localStorage.setItem(
+        KEYS.BODY_MEASUREMENTS,
+        JSON.stringify(measSnap.docs.map((d) => d.data() as BodyMeasurementEntry))
+      );
+
+      // Hydrate saved daily schedules
+      scheduleSnap.docs.forEach((d) => {
+        const items = d.data()?.items;
+        if (Array.isArray(items)) {
+          localStorage.setItem(`${KEYS.DAILY_SCHEDULE}_${d.id}`, JSON.stringify(items));
+        }
+      });
+
+      localStorage.setItem(KEYS.INITIALIZED, 'true');
+
+      this.cloudStatus = {
+        configured: true,
+        connected: true,
+        sheetId: `Firebase Firestore (${firebaseConfig.projectId})`,
+        serviceAccountEmail: phoneNumber || uid,
+        isDemoMode: false,
+        lastSyncTime: new Date().toISOString(),
+      };
+
+      return { success: true, seeded: false };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load data from Firebase Firestore.';
+      this.cloudStatus = {
+        configured: isFirebaseConfigured,
+        connected: false,
+        isDemoMode: true,
+        errorMessage: msg,
+      };
+      return { success: false, seeded: false, error: msg };
+    }
+  }
 
   /**
    * Initialize local store with required starting data if not yet present
@@ -90,39 +310,50 @@ class StorageService {
   }
 
   /**
-   * Check whether Google Sheets API backend is configured and reachable
+   * Check whether Firebase Cloud Firestore backend is configured and user is signed in
    */
   public async checkCloudStatus(): Promise<CloudStatus> {
-    try {
-      const res = await fetch('/.netlify/functions/api/status', {
-        headers: { Accept: 'application/json' },
-      });
-      if (!res.ok) {
-        this.cloudStatus = {
-          configured: false,
-          connected: false,
-          isDemoMode: true,
-          errorMessage: `Server returned status ${res.status}`,
-        };
-        return this.cloudStatus;
-      }
-      const data = await res.json();
-      this.cloudStatus = {
-        configured: !!data.configured,
-        connected: !!data.connected,
-        sheetId: data.sheetId,
-        serviceAccountEmail: data.serviceAccountEmail,
-        isDemoMode: !data.configured || !data.connected,
-        lastSyncTime: data.timestamp || new Date().toISOString(),
-        errorMessage: data.error || (data.missing?.length ? `Missing env: ${data.missing.join(', ')}` : undefined),
-      };
-      return this.cloudStatus;
-    } catch {
+    if (!isFirebaseConfigured || !firebaseDb) {
       this.cloudStatus = {
         configured: false,
         connected: false,
         isDemoMode: true,
-        errorMessage: 'Netlify serverless function is not reachable locally. Local Storage is active.',
+        errorMessage:
+          'Firebase is not configured. Add VITE_FIREBASE_* variables to .env and sign in with mobile OTP.',
+      };
+      return this.cloudStatus;
+    }
+
+    if (!this.activeUid) {
+      this.cloudStatus = {
+        configured: true,
+        connected: false,
+        sheetId: `Firebase Firestore (${firebaseConfig.projectId})`,
+        isDemoMode: true,
+        errorMessage: 'Sign in with your mobile number (OTP) to activate per-user Firebase cloud sync.',
+      };
+      return this.cloudStatus;
+    }
+
+    try {
+      const userRef = doc(firebaseDb, 'users', this.activeUid);
+      await getDoc(userRef);
+      this.cloudStatus = {
+        configured: true,
+        connected: true,
+        sheetId: `Firebase Firestore (${firebaseConfig.projectId})`,
+        serviceAccountEmail: this.activePhone || this.activeUid,
+        isDemoMode: false,
+        lastSyncTime: new Date().toISOString(),
+      };
+      return this.cloudStatus;
+    } catch (err) {
+      this.cloudStatus = {
+        configured: true,
+        connected: false,
+        sheetId: `Firebase Firestore (${firebaseConfig.projectId})`,
+        isDemoMode: true,
+        errorMessage: err instanceof Error ? err.message : 'Unable to reach Firebase Firestore.',
       };
       return this.cloudStatus;
     }
@@ -146,13 +377,18 @@ class StorageService {
   public async saveSettings(settings: UserSettings): Promise<{ success: boolean; error?: string }> {
     try {
       localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
-      if (this.cloudStatus.connected) {
-        await this.postCloudRecord('Settings', {
-          id: 'user_settings',
-          key: 'config',
-          value: JSON.stringify(settings),
-          updatedAt: new Date().toISOString(),
-        });
+      if (firebaseDb && this.activeUid) {
+        const userRef = doc(firebaseDb, 'users', this.activeUid);
+        await setDoc(
+          userRef,
+          stripUndefined({
+            uid: this.activeUid,
+            phoneNumber: this.activePhone,
+            profile: settings,
+            updatedAt: new Date().toISOString(),
+          }),
+          { merge: true }
+        );
       }
       return { success: true };
     } catch (err) {
@@ -642,44 +878,106 @@ class StorageService {
   }
 
   /**
-   * Helper to sync all local data to cloud sheet
+   * Sync all local fitness collections to the signed-in user's Firebase Cloud Firestore space
    */
   public async syncAllToCloud(): Promise<{ success: boolean; message: string }> {
+    if (!firebaseDb || !this.activeUid) {
+      return {
+        success: false,
+        message: 'Sign in with your mobile number (OTP) first to sync data to Firebase Firestore.',
+      };
+    }
+
     try {
-      const payload = {
-        DailyProgress: this.getDailyProgressList(),
-        FoodLog: this.getFoodLogs(),
-        MealTemplates: this.getMealTemplates().map((t) => ({ ...t, itemsJson: t.items })),
-        WorkoutPlan: this.getWorkoutPlans().map((p) => ({ ...p, targetExercisesJson: p.targetExercises })),
-        WorkoutLog: this.getWorkoutLogs(),
-        ExerciseLibrary: this.getExerciseLibrary().map((e) => ({
-          ...e,
-          instructionsJson: e.instructions,
-          formCuesJson: e.formCues,
-        })),
-        BodyMeasurements: this.getMeasurements(),
-        Settings: [
-          {
-            id: 'settings_main',
-            key: 'user_settings',
-            value: JSON.stringify(this.getSettings()),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
+      const uid = this.activeUid;
+      const userRef = doc(firebaseDb, 'users', uid);
+
+      await setDoc(
+        userRef,
+        stripUndefined({
+          uid,
+          phoneNumber: this.activePhone,
+          profile: this.getSettings(),
+          updatedAt: new Date().toISOString(),
+        }),
+        { merge: true }
+      );
+
+      const writes: Array<{ col: string; id: string; data: Record<string, unknown> }> = [];
+
+      const pushItems = <T extends { id?: string; date?: string }>(col: string, items: T[]) => {
+        for (const item of items) {
+          const docId = item.id || item.date;
+          if (!docId) continue;
+          writes.push({
+            col,
+            id: String(docId),
+            data: stripUndefined(item as unknown as Record<string, unknown>),
+          });
+        }
       };
 
-      const res = await fetch('/.netlify/functions/api/batch-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      pushItems('DailyProgress', this.getDailyProgressList());
+      pushItems('FoodLog', this.getFoodLogs());
+      pushItems('MealTemplates', this.getMealTemplates());
+      pushItems('WorkoutPlan', this.getWorkoutPlans());
+      pushItems('WorkoutLog', this.getWorkoutLogs());
+      pushItems('ExerciseLibrary', this.getExerciseLibrary());
+      pushItems('BodyMeasurements', this.getMeasurements());
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP error ${res.status}`);
+      // Commit in Firestore batches of max 400 operations
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(firebaseDb);
+        const chunk = writes.slice(i, i + CHUNK_SIZE);
+        for (const w of chunk) {
+          batch.set(doc(firebaseDb, 'users', uid, w.col, w.id), w.data, { merge: true });
+        }
+        await batch.commit();
       }
 
-      return { success: true, message: 'All local data uploaded to Google Sheets successfully!' };
+      // Sync cached daily schedules
+      const scheduleBatch = writeBatch(firebaseDb);
+      let scheduleCount = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(`${KEYS.DAILY_SCHEDULE}_`)) {
+          const date = key.replace(`${KEYS.DAILY_SCHEDULE}_`, '');
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            try {
+              const items = JSON.parse(raw);
+              if (Array.isArray(items)) {
+                scheduleBatch.set(
+                  doc(firebaseDb, 'users', uid, 'DailySchedule', date),
+                  { date, items: stripUndefined(items), updatedAt: new Date().toISOString() },
+                  { merge: true }
+                );
+                scheduleCount++;
+              }
+            } catch {
+              // ignore malformed schedule entry
+            }
+          }
+        }
+      }
+      if (scheduleCount > 0) {
+        await scheduleBatch.commit();
+      }
+
+      this.cloudStatus = {
+        ...this.cloudStatus,
+        configured: true,
+        connected: true,
+        isDemoMode: false,
+        lastSyncTime: new Date().toISOString(),
+        errorMessage: undefined,
+      };
+
+      return {
+        success: true,
+        message: `All ${writes.length} records synced to your private Firebase Firestore account!`,
+      };
     } catch (err) {
       return { success: false, message: (err as Error).message };
     }
@@ -705,6 +1003,13 @@ class StorageService {
   public saveDailySchedule(date: string, items: DailyScheduleItem[]): void {
     const key = `${KEYS.DAILY_SCHEDULE}_${date}`;
     localStorage.setItem(key, JSON.stringify(items));
+    if (firebaseDb && this.activeUid) {
+      setDoc(
+        doc(firebaseDb, 'users', this.activeUid, 'DailySchedule', date),
+        { date, items: stripUndefined(items), updatedAt: new Date().toISOString() },
+        { merge: true }
+      ).catch((e) => console.warn('Firestore schedule sync error:', e));
+    }
   }
 
   public toggleScheduleItem(date: string, itemId: string): DailyScheduleItem[] {
@@ -822,40 +1127,38 @@ class StorageService {
     }
   }
 
-  // --- Private Cloud Helpers ---
+  // --- Private Firebase Firestore Cloud Helpers ---
+  private getCollectionName(tab: string): string {
+    return (FIRESTORE_COLLECTIONS as readonly string[]).includes(tab) ? tab : 'Settings';
+  }
+
   private async postCloudRecord(tab: string, record: unknown): Promise<void> {
+    if (!firebaseDb || !this.activeUid) return;
     try {
-      await fetch('/.netlify/functions/api/record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tab, record }),
-      });
+      const obj = (record || {}) as Record<string, unknown>;
+      const docId = String(obj.id || obj.date || `rec_${Date.now()}`);
+      const col = this.getCollectionName(tab);
+      await setDoc(
+        doc(firebaseDb, 'users', this.activeUid, col, docId),
+        stripUndefined(obj),
+        { merge: true }
+      );
     } catch (e) {
-      console.warn('Cloud sync error (record saved locally):', e);
+      console.warn('Firebase Firestore sync error (record saved locally):', e);
     }
   }
 
   private async putCloudRecord(tab: string, record: unknown): Promise<void> {
-    try {
-      await fetch('/.netlify/functions/api/record', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tab, record }),
-      });
-    } catch (e) {
-      console.warn('Cloud sync error (record updated locally):', e);
-    }
+    await this.postCloudRecord(tab, record);
   }
 
   private async deleteCloudRecord(tab: string, id: string): Promise<void> {
+    if (!firebaseDb || !this.activeUid || !id) return;
     try {
-      await fetch('/.netlify/functions/api/record', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tab, id }),
-      });
+      const col = this.getCollectionName(tab);
+      await deleteDoc(doc(firebaseDb, 'users', this.activeUid, col, String(id)));
     } catch (e) {
-      console.warn('Cloud sync error (record deleted locally):', e);
+      console.warn('Firebase Firestore sync error (record deleted locally):', e);
     }
   }
 }

@@ -75,7 +75,7 @@ export const SettingsPage: React.FC = () => {
               <h2 className="text-xl font-bold text-white">Profile, Targets & Cloud Sync</h2>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Customize provisional targets, manage backups, and connect Google Sheets
+              Customize provisional targets, manage backups, and sync per-user data with Firebase
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export const SettingsPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Cloud className="w-5 h-5 text-emerald-400" />
-            <h3 className="text-base font-bold text-white">Google Sheets Live Cloud Sync</h3>
+            <h3 className="text-base font-bold text-white">Firebase Cloud Firestore Data Sync</h3>
           </div>
           <span
             className={`text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5 ${
@@ -113,8 +113,10 @@ export const SettingsPage: React.FC = () => {
 
         <p className="text-xs text-slate-300 leading-relaxed">
           {cloudStatus.connected
-            ? `Connected to Google Spreadsheet (${cloudStatus.sheetId}). Data is automatically preserved in Google Sheets.`
-            : 'FitTrack is currently operating in offline-safe Local Storage Mode. You can freely use all features. To persist data to your private Google Sheets spreadsheet, configure Netlify environment variables.'}
+            ? `Connected to ${cloudStatus.sheetId || 'Firebase Cloud Firestore'}${
+                cloudStatus.serviceAccountEmail ? ` (${cloudStatus.serviceAccountEmail})` : ''
+              }. Your workouts, meals, weight logs, and targets are stored privately in your own Firebase account.`
+            : 'FitTrack is currently operating in offline-safe Local Storage Mode. Log in with your mobile number (OTP) and configure Firebase keys to store every user’s fitness data privately in Firebase Cloud Firestore.'}
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -141,7 +143,7 @@ export const SettingsPage: React.FC = () => {
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span>Sync All Local Data to Cloud</span>
+              <span>Sync All Local Data to Firebase</span>
             </button>
           )}
         </div>

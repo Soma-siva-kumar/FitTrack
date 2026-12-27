@@ -32,6 +32,8 @@ interface FitnessContextType {
   settings: UserSettings;
   updateSettings: (newSettings: UserSettings) => Promise<boolean>;
   applyRemoteProfile: (profile: Partial<UserSettings>) => void;
+  loadUserCloudData: (uid: string, phoneNumber?: string | null) => Promise<void>;
+  clearUserCloudSession: () => Promise<void>;
   dailyProgress: DailyProgress;
   allDailyProgress: DailyProgress[];
   saveCheckin: (updates: Partial<DailyProgress>) => Promise<boolean>;
@@ -229,6 +231,37 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [dailyProgressList, measurements, settings]);
 
   // Actions
+  const loadUserCloudData = useCallback(
+    async (uid: string, phoneNumber?: string | null) => {
+      setIsSaving(true);
+      try {
+        const res = await storageService.loadAllFromFirestore(uid, phoneNumber);
+        setCloudStatus(storageService.getCloudStatus());
+        await refreshAllData();
+        if (res.success) {
+          showToast(
+            res.seeded
+              ? 'New Firebase account initialized! Your fitness data is now synced.'
+              : 'Your personal Firebase data has been loaded!',
+            'success'
+          );
+        } else if (res.error) {
+          showToast(`Firebase sync warning: ${res.error}`, 'error');
+        }
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshAllData, showToast]
+  );
+
+  const clearUserCloudSession = useCallback(async () => {
+    storageService.setActiveUser(null);
+    storageService.clearLocalUserData();
+    setCloudStatus(storageService.getCloudStatus());
+    await refreshAllData();
+  }, [refreshAllData]);
+
   const applyRemoteProfile = useCallback((profile: Partial<UserSettings>) => {
     setSettings((current) => {
       const merged = { ...current, ...profile };
@@ -647,6 +680,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     settings,
     updateSettings,
     applyRemoteProfile,
+    loadUserCloudData,
+    clearUserCloudSession,
     dailyProgress: currentDailyProgress,
     allDailyProgress: dailyProgressList,
     saveCheckin,

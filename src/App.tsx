@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
@@ -25,8 +25,21 @@ import { Bell, Flame, X } from 'lucide-react';
 export const App: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
-  const { isLoading, applyRemoteProfile } = useFitness();
-  const { userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
+  const { isLoading, applyRemoteProfile, loadUserCloudData, clearUserCloudSession } = useFitness();
+  const { user, authLoading, userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
+  const lastLoadedUidRef = useRef<string | null>(null);
+
+  // Bridge Firebase Auth session -> per-user Firestore data storage
+  useEffect(() => {
+    if (authLoading) return;
+    if (user?.uid && lastLoadedUidRef.current !== user.uid) {
+      lastLoadedUidRef.current = user.uid;
+      loadUserCloudData(user.uid, user.phoneNumber);
+    } else if (!user && lastLoadedUidRef.current !== null) {
+      lastLoadedUidRef.current = null;
+      clearUserCloudSession();
+    }
+  }, [user, authLoading, loadUserCloudData, clearUserCloudSession]);
 
   // Automatically hydrate local fitness profile whenever Firestore user profile loads on login
   useEffect(() => {
