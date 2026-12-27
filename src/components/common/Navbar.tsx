@@ -4,7 +4,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
 import { CloudStatusBadge } from './CloudStatusBadge';
 import { useDailyReminders } from './RemindersPopupModal';
-import { Bell, BellOff, Flame, Download, LogOut, Menu, ShieldCheck, Smartphone, User } from 'lucide-react';
+import { Bell, Flame, LogOut, Menu, ShieldCheck, User } from 'lucide-react';
 
 interface Props {
   onToggleSidebar?: () => void;
@@ -17,8 +17,8 @@ export const Navbar: React.FC<Props> = ({
   onOpenCloudModal,
   onOpenRemindersModal,
 }) => {
-  const { stats, settings, exportDataToExcel, showToast } = useFitness();
-  const { user, openAuthModal, signOut, preferences } = useAuth();
+  const { stats, settings, showToast } = useFitness();
+  const { user, openAuthModal, signOut } = useAuth();
   const { pendingCount } = useDailyReminders();
   const navigate = useNavigate();
 
@@ -26,10 +26,6 @@ export const Navbar: React.FC<Props> = ({
     await signOut();
     showToast('Logged out successfully.', 'info');
   };
-
-  const shortPhone = user?.phoneNumber
-    ? `${user.phoneNumber.slice(0, 3)}••${user.phoneNumber.slice(-4)}`
-    : 'Account';
 
   return (
     <header className="bg-charcoal-900/90 backdrop-blur-md border-b border-charcoal-800 h-16 sticky top-0 z-40 px-4 flex items-center justify-between">
@@ -99,50 +95,26 @@ export const Navbar: React.FC<Props> = ({
           </span>
         </button>
 
-        {/* Mobile OTP Auth, Notification Indicator & Logout */}
-        <button
-          onClick={() => (user ? navigate('/profile') : openAuthModal())}
-          title={
-            user
-              ? `Signed in as ${user.phoneNumber} — manage profile & notifications`
-              : 'Sign in with mobile OTP'
-          }
-          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
-            user
-              ? 'bg-emerald-950/40 hover:bg-emerald-950/70 text-emerald-300 border-emerald-800/60'
-              : 'bg-charcoal-850 hover:bg-charcoal-800 text-slate-200 border-charcoal-800'
-          }`}
-        >
-          <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">{user ? shortPhone : 'Login OTP'}</span>
-          {preferences.enabled ? (
-            <Bell className="w-3 h-3 text-emerald-400" />
-          ) : (
-            <BellOff className="w-3 h-3 text-slate-500" />
-          )}
-        </button>
-
-        {user && (
+        {/* Login OTP (when logged out) OR Logout (when logged in) */}
+        {user ? (
           <button
             onClick={handleLogout}
             title="Logout"
             aria-label="Logout"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-charcoal-850 hover:bg-red-950/60 text-slate-300 hover:text-red-300 text-xs font-medium border border-charcoal-800 hover:border-red-800/60 transition"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-red-950/60 text-slate-300 hover:text-red-300 text-xs font-medium border border-charcoal-800 hover:border-red-800/60 transition"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Logout</span>
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        ) : (
+          <button
+            onClick={openAuthModal}
+            title="Sign in with mobile OTP"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-slate-200 hover:text-emerald-300 text-xs font-medium border border-charcoal-800 transition"
+          >
+            <span>Login OTP</span>
           </button>
         )}
-
-        {/* Quick Excel Export button */}
-        <button
-          onClick={exportDataToExcel}
-          title="Download complete .xlsx backup"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-slate-200 hover:text-emerald-400 text-xs font-medium border border-charcoal-800 transition"
-        >
-          <Download className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">Export Excel</span>
-        </button>
 
         {/* Vegetarian badge */}
         <div className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-950/40 text-emerald-400 border border-emerald-800/40 text-[11px] font-medium">
