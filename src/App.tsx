@@ -140,33 +140,35 @@ export const App: React.FC = () => {
         onOpenRemindersModal={() => setRemindersModalOpen(true)}
       />
 
-      {/* Date Header Switcher */}
-      <DateHeader />
-
-      <div className="flex flex-1">
-        {/* Desktop Sidebar */}
+      <div className="flex flex-1 min-w-0">
+        {/* Full-Height Left Sidebar */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        {/* Main Content Area with smooth route entrance animation */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-          <div key={location.pathname} className="animate-page-in">
-            <Routes>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/plans" element={<PlansPage />} />
-              <Route path="/schedule" element={<DailySchedulePage />} />
-              <Route path="/checkin" element={<CheckinPage />} />
-              <Route path="/food" element={<FoodPage />} />
-              <Route path="/workouts" element={<WorkoutPage />} />
-              <Route path="/abs" element={<AbsPage />} />
-              <Route path="/weight" element={<WeightAndBodyPage initialTab="weight" />} />
-              <Route path="/measurements" element={<WeightAndBodyPage initialTab="measurements" />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </div>
-        </main>
+        {/* Right Column: Date Bar occupies remaining horizontal width + Page Content */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <DateHeader />
+
+          {/* Main Content Area with smooth route entrance animation */}
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+            <div key={location.pathname} className="animate-page-in">
+              <Routes>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/plans" element={<PlansPage />} />
+                <Route path="/schedule" element={<DailySchedulePage />} />
+                <Route path="/checkin" element={<CheckinPage />} />
+                <Route path="/food" element={<FoodPage />} />
+                <Route path="/workouts" element={<WorkoutPage />} />
+                <Route path="/abs" element={<AbsPage />} />
+                <Route path="/weight" element={<WeightAndBodyPage initialTab="weight" />} />
+                <Route path="/measurements" element={<WeightAndBodyPage initialTab="measurements" />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          </main>
+        </div>
       </div>
 
       {/* Mobile Bottom Navigation */}
