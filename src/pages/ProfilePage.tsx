@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useFitness } from '../context/FitnessContext';
 import { useAuth } from '../context/AuthContext';
-import { UserSettings } from '../types';
+import { DietPreference, UserSettings } from '../types';
 
 export const ProfilePage: React.FC = () => {
   const {
@@ -89,6 +89,9 @@ export const ProfilePage: React.FC = () => {
                     Not signed in — data is saved on this browser
                   </span>
                 )}
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-950/50 border border-emerald-800/60 text-emerald-300 text-[11px] font-semibold capitalize">
+                  {(settings.dietPreference || 'vegetarian').replace('_', '-')} • {settings.startingWeightKg} kg
+                </span>
                 {!cloudStatus.connected && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border bg-amber-950/60 border-amber-800 text-amber-300">
                     <AlertTriangle className="w-3 h-3" />
@@ -277,7 +280,31 @@ export const ProfilePage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Diet Style</label>
+            <label className="block text-slate-300 font-medium mb-1">Diet Preference</label>
+            <select
+              value={form.dietPreference || 'vegetarian'}
+              onChange={(e) => {
+                const pref = e.target.value as DietPreference;
+                setForm({
+                  ...form,
+                  dietPreference: pref,
+                  diet:
+                    pref === 'vegetarian'
+                      ? 'Vegetarian; no eggs or meat'
+                      : pref === 'vegan'
+                      ? 'Vegan (plant-based only)'
+                      : 'Non-vegetarian',
+                });
+              }}
+              className="w-full bg-charcoal-850 border border-charcoal-800 rounded-lg p-2.5 text-white"
+            >
+              <option value="vegetarian">Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="non_vegetarian">Non-Vegetarian</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">Diet Notes</label>
             <input
               type="text"
               value={form.diet}

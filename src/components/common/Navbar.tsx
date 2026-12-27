@@ -4,7 +4,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
 import { CloudStatusBadge } from './CloudStatusBadge';
 import { useDailyReminders } from './RemindersPopupModal';
-import { Bell, Flame, LogOut, Menu, ShieldCheck, User } from 'lucide-react';
+import { Bell, Flame, LogOut, Menu, User } from 'lucide-react';
 
 interface Props {
   onToggleSidebar?: () => void;
@@ -116,11 +116,6 @@ export const Navbar: React.FC<Props> = ({
           </button>
         )}
 
-        {/* Vegetarian badge */}
-        <div className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-950/40 text-emerald-400 border border-emerald-800/40 text-[11px] font-medium">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Vegetarian • 50kg</span>
-        </div>
       </div>
     </header>
   );
