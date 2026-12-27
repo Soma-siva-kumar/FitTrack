@@ -5,6 +5,10 @@ import { MealCategoryCard } from '../components/food/MealCategoryCard';
 import { AddEditFoodModal } from '../components/food/AddEditFoodModal';
 import { MealTemplatesModal } from '../components/food/MealTemplatesModal';
 import { CopyDayMealsModal } from '../components/food/CopyDayMealsModal';
+import {
+  DailyNutrientBreakdown,
+  calculateDailyMacroTargets,
+} from '../components/food/DailyNutrientBreakdown';
 import { formatDisplayDate } from '../utils/dateUtils';
 import {
   Utensils,
@@ -60,10 +64,17 @@ export const FoodPage: React.FC = () => {
     }
   };
 
-  const caloriesRemaining = Math.max(0, settings.calorieTarget - dailyProgress.caloriesConsumed);
+  const macroTargets = calculateDailyMacroTargets(
+    settings.calorieTarget,
+    settings.proteinTarget,
+    settings.waterTargetLiters
+  );
+  const caloriesRemaining = Math.max(0, Math.round(settings.calorieTarget - dailyProgress.caloriesConsumed));
   const proteinRemaining = Math.max(0, Math.round((settings.proteinTarget - dailyProgress.proteinGrams) * 10) / 10);
   const totalCarbs = Math.round(foodLogs.reduce((sum: number, item: FoodItem) => sum + (Number(item.carbs) || 0), 0) * 10) / 10;
   const totalFats = Math.round(foodLogs.reduce((sum: number, item: FoodItem) => sum + (Number(item.fats) || 0), 0) * 10) / 10;
+  const carbsRemaining = Math.max(0, Math.round((macroTargets.carbsG - totalCarbs) * 10) / 10);
+  const fatsRemaining = Math.max(0, Math.round((macroTargets.fatsG - totalFats) * 10) / 10);
 
   return (
     <div className="space-y-5 pb-16">
@@ -154,25 +165,44 @@ export const FoodPage: React.FC = () => {
 
           {/* Carbs */}
           <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800">
-            <div className="text-xs text-slate-400">Carbohydrates</div>
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Carbohydrates</span>
+              <span className="text-[11px]">{carbsRemaining > 0 ? `${carbsRemaining}g left` : 'Goal met'}</span>
+            </div>
             <div className="mt-1">
               <span className="text-xl font-extrabold text-white">{totalCarbs}g</span>
-              <span className="text-xs text-slate-400"> logged</span>
+              <span className="text-xs text-slate-400"> / ~{macroTargets.carbsG}g</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-2">Energy & Glycogen</div>
+            <div className="w-full bg-charcoal-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div
+                className="bg-cyan-400 h-full rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, (totalCarbs / macroTargets.carbsG) * 100)}%` }}
+              />
+            </div>
           </div>
 
           {/* Fats */}
           <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800">
-            <div className="text-xs text-slate-400">Dietary Fats</div>
-            <div className="mt-1">
-              <span className="text-xl font-extrabold text-white">{totalFats}g</span>
-              <span className="text-xs text-slate-400"> logged</span>
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Dietary Fats</span>
+              <span className="text-[11px]">{fatsRemaining > 0 ? `${fatsRemaining}g left` : 'Goal met'}</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-2">Hormonal Health</div>
+            <div className="mt-1">
+              <span className="text-xl font-extrabold text-purple-300">{totalFats}g</span>
+              <span className="text-xs text-slate-400"> / ~{macroTargets.fatsG}g</span>
+            </div>
+            <div className="w-full bg-charcoal-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div
+                className="bg-purple-400 h-full rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, (totalFats / macroTargets.fatsG) * 100)}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Live Daily Nutrient Calculator + Meal Breakdown + Everyday History */}
+      <DailyNutrientBreakdown />
 
       {/* Educational Note on Estimates */}
       <div className="p-3.5 rounded-xl bg-charcoal-900/70 border border-charcoal-800 text-xs text-slate-400 flex items-center justify-between gap-3">
