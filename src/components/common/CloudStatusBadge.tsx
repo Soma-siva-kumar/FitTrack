@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFitness } from '../../context/FitnessContext';
-import { Cloud, CloudOff, AlertCircle } from 'lucide-react';
+import { CloudOff, AlertCircle } from 'lucide-react';
 
 interface Props {
   onOpenSetup?: () => void;
@@ -19,13 +19,7 @@ export const CloudStatusBadge: React.FC<Props> = ({ onOpenSetup }) => {
   }
 
   if (cloudStatus.connected) {
-    return (
-      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/80">
-        <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-        <span className="hidden sm:inline">Firebase Cloud Synced</span>
-        <span className="sm:hidden">Synced</span>
-      </div>
-    );
+    return null;
   }
 
   return (

@@ -91,25 +91,12 @@ export const ProfilePage: React.FC = () => {
                     Not signed in — data is saved on this browser
                   </span>
                 )}
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                    cloudStatus.connected
-                      ? 'bg-emerald-950/60 border-emerald-800 text-emerald-300'
-                      : 'bg-amber-950/60 border-amber-800 text-amber-300'
-                  }`}
-                >
-                  {cloudStatus.connected ? (
-                    <>
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Firebase Synced</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="w-3 h-3" />
-                      <span>Local Storage</span>
-                    </>
-                  )}
-                </span>
+                {!cloudStatus.connected && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border bg-amber-950/60 border-amber-800 text-amber-300">
+                    <AlertTriangle className="w-3 h-3" />
+                    <span>Local Storage</span>
+                  </span>
+                )}
               </div>
             </div>
           </div>
