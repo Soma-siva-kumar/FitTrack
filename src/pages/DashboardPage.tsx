@@ -4,6 +4,7 @@ import { MetricCards } from '../components/dashboard/MetricCards';
 import { DashboardCharts } from '../components/dashboard/DashboardCharts';
 import { QuickAddModal } from '../components/dashboard/QuickAddModal';
 import { DailyTimetableCard } from '../components/schedule/DailyTimetableCard';
+import { TimetableAdherenceAlert } from '../components/schedule/TimetableAdherenceAlert';
 import { PlanConfigModal } from '../components/settings/PlanConfigModal';
 import { UserProfileBanner } from '../components/auth/UserProfileBanner';
 import { Utensils, Droplets, Dumbbell, Scale, Plus, AlertCircle, Sparkles, SlidersHorizontal } from 'lucide-react';
@@ -23,6 +24,9 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-5 pb-16">
       {/* Logged-in User Details & Logout Strip (shown automatically when signed in) */}
       <UserProfileBanner />
+
+      {/* Live Timetable Adherence & Missed-Item Alert */}
+      <TimetableAdherenceAlert compact />
 
       {/* Quick Action Floating Bar for fast entry */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-charcoal-900 border border-charcoal-800 shadow-md">

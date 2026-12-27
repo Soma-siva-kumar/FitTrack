@@ -3,6 +3,7 @@ import { useFitness } from '../../context/FitnessContext';
 import { DailyScheduleItem } from '../../types';
 import { FitnessImage } from '../common/FitnessImage';
 import { formatDisplayDate } from '../../utils/dateUtils';
+import { formatOverdueLabel, useTimetableAdherence } from '../../utils/scheduleUtils';
 import {
   Clock,
   CheckCircle2,
@@ -15,7 +16,7 @@ import {
   Sparkles,
   ArrowRight,
   Info,
-  Calendar,
+  AlertTriangle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -25,17 +26,19 @@ interface Props {
 
 export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
   const { dailySchedule, toggleScheduleItem, selectedDate, settings } = useFitness();
-  const [activeFilter, setActiveFilter] = useState<'all' | 'meals' | 'workouts'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'missed' | 'meals' | 'workouts'>('all');
+  const adherence = useTimetableAdherence(dailySchedule, selectedDate);
+  const isPastDate = adherence.dateRelation === 'past';
 
   const filteredItems = dailySchedule.filter((item) => {
+    if (activeFilter === 'missed') return adherence.statusById[item.id]?.state === 'missed';
     if (activeFilter === 'meals') return item.category === 'meal' || item.category === 'snack';
     if (activeFilter === 'workouts') return item.category === 'workout' || item.category === 'recovery';
     return true;
   });
 
-  const completedCount = dailySchedule.filter((i) => i.completed).length;
-  const progressPercent =
-    dailySchedule.length > 0 ? Math.round((completedCount / dailySchedule.length) * 100) : 0;
+  const completedCount = adherence.completedCount;
+  const progressPercent = adherence.overallPercent;
 
   const getCategoryIcon = (category: DailyScheduleItem['category']) => {
     switch (category) {
@@ -107,8 +110,43 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
         />
       </div>
 
+      {/* Live Timetable Adherence Status Strip */}
+      {adherence.missedItems.length > 0 ? (
+        <div className="p-3.5 rounded-xl bg-rose-950/35 border border-rose-700/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs">
+            <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-rose-200">
+                Missing {adherence.missedItems.length}{' '}
+                {adherence.missedItems.length === 1 ? 'task' : 'tasks'} from your timetable!
+              </span>
+              <span className="text-slate-300 ml-1.5">
+                ({adherence.dueSoFarPercent}% on-schedule adherence so far)
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveFilter(activeFilter === 'missed' ? 'all' : 'missed')}
+            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition"
+          >
+            {activeFilter === 'missed' ? 'Show All Tasks' : `View Missed (${adherence.missedItems.length})`}
+          </button>
+        </div>
+      ) : adherence.dueNowItems.length > 0 ? (
+        <div className="p-3 rounded-xl bg-cyan-950/30 border border-cyan-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-cyan-200">
+            <Clock className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+            <span>
+              <strong>Due now:</strong> {adherence.dueNowItems[0].title} ({adherence.dueNowItems[0].time})
+            </span>
+          </div>
+          <span className="text-[11px] text-emerald-300 font-semibold">0 missed so far</span>
+        </div>
+      ) : null}
+
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <button
           onClick={() => setActiveFilter('all')}
           className={`px-3 py-1 rounded-lg transition font-medium ${
@@ -118,6 +156,27 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
           }`}
         >
           All Timeline ({dailySchedule.length})
+        </button>
+        <button
+          onClick={() => setActiveFilter('missed')}
+          className={`px-3 py-1 rounded-lg transition font-medium flex items-center gap-1.5 ${
+            activeFilter === 'missed'
+              ? 'bg-rose-950 text-rose-200 border border-rose-700/70'
+              : adherence.missedItems.length > 0
+              ? 'text-rose-300 hover:text-rose-200 border border-rose-900/50 bg-rose-950/20'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <span>Missed</span>
+          <span
+            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              adherence.missedItems.length > 0
+                ? 'bg-rose-600 text-white'
+                : 'bg-charcoal-800 text-slate-400'
+            }`}
+          >
+            {adherence.missedItems.length}
+          </span>
         </button>
         <button
           onClick={() => setActiveFilter('meals')}
@@ -143,12 +202,28 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
 
       {/* Timeline Stream */}
       <div className="space-y-3 pt-1">
-        {filteredItems.map((item, idx) => (
+        {filteredItems.length === 0 && activeFilter === 'missed' && (
+          <div className="p-6 rounded-xl bg-emerald-950/20 border border-emerald-800/40 text-center space-y-1">
+            <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
+            <div className="text-sm font-bold text-white">Nothing missed!</div>
+            <p className="text-xs text-slate-400">You’re following your timetable nicely.</p>
+          </div>
+        )}
+        {filteredItems.map((item) => {
+          const status = adherence.statusById[item.id];
+          const isMissed = status?.state === 'missed';
+          const isDueNow = status?.state === 'due_now';
+
+          return (
           <div
             key={item.id}
             className={`p-3 sm:p-4 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
               item.completed
                 ? 'bg-emerald-950/20 border-emerald-800/50 text-slate-300'
+                : isMissed
+                ? 'bg-rose-950/25 border-rose-700/70 text-white shadow-sm shadow-rose-950/40'
+                : isDueNow
+                ? 'bg-cyan-950/25 border-cyan-600/70 text-white shadow-sm shadow-cyan-950/40'
                 : 'bg-charcoal-850 hover:bg-charcoal-800/80 border-charcoal-800 text-white'
             }`}
           >
@@ -200,6 +275,17 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
                   }`}
                 >
                   {item.title}
+                  {isMissed && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-950 text-rose-300 font-bold border border-rose-700/70 flex items-center gap-1">
+                      <AlertTriangle className="w-2.5 h-2.5" />
+                      {formatOverdueLabel(status.minutesOverdue, isPastDate)}
+                    </span>
+                  )}
+                  {isDueNow && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 font-bold border border-cyan-600/70 animate-pulse">
+                      DUE NOW
+                    </span>
+                  )}
                   {item.calories && (
                     <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-950/60 text-amber-300 font-mono font-normal border border-amber-900/60">
                       {item.calories} kcal • {item.protein}g P
@@ -231,7 +317,8 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

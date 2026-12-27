@@ -17,6 +17,10 @@ import {
 import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
 import { getCurrentISTDate } from '../../utils/dateUtils';
+import {
+  analyzeTimetableAdherence,
+  formatOverdueLabel,
+} from '../../utils/scheduleUtils';
 
 export const REMINDERS_DISMISS_PREFIX = 'ft82_reminders_popup_dismissed_';
 
@@ -55,7 +59,7 @@ export interface ReminderCardItem {
 }
 
 export function useDailyReminders() {
-  const { dailyProgress, settings, currentWorkoutPlan, dailySchedule } = useFitness();
+  const { dailyProgress, settings, currentWorkoutPlan, dailySchedule, selectedDate } = useFitness();
   const { preferences } = useAuth();
 
   const reminders = useMemo<ReminderCardItem[]>(() => {
@@ -160,17 +164,25 @@ export function useDailyReminders() {
     return list;
   }, [dailyProgress, settings, currentWorkoutPlan, preferences]);
 
+  const timetableReport = useMemo(
+    () => analyzeTimetableAdherence(dailySchedule, selectedDate),
+    [dailySchedule, selectedDate]
+  );
+
+  const missedSchedule = timetableReport.missedItems;
+  const isPastDate = timetableReport.dateRelation === 'past';
+
   const upcomingSchedule = useMemo(
-    () => dailySchedule.filter((item) => !item.completed).slice(0, 3),
-    [dailySchedule]
+    () => timetableReport.upcomingItems.slice(0, 3),
+    [timetableReport]
   );
 
   const pendingCount = useMemo(
-    () => reminders.filter((r) => r.status === 'pending').length,
-    [reminders]
+    () => reminders.filter((r) => r.status === 'pending').length + missedSchedule.length,
+    [reminders, missedSchedule.length]
   );
 
-  return { reminders, upcomingSchedule, pendingCount };
+  return { reminders, missedSchedule, isPastDate, upcomingSchedule, pendingCount };
 }
 
 interface Props {
@@ -225,7 +237,7 @@ export const RemindersPopupModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { dailyProgress, settings, quickAddWater, toggleScheduleItem, showToast } = useFitness();
   const { user, preferences, openAuthModal } = useAuth();
-  const { reminders, upcomingSchedule, pendingCount } = useDailyReminders();
+  const { reminders, missedSchedule, isPastDate, upcomingSchedule, pendingCount } = useDailyReminders();
   const [dontShowToday, setDontShowToday] = useState(false);
 
   if (!isOpen) return null;
@@ -315,6 +327,47 @@ export const RemindersPopupModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
         {/* Scrollable Reminder Cards */}
         <div className="p-5 overflow-y-auto space-y-3 flex-1">
+          {/* Missed Timetable Items Highlight */}
+          {missedSchedule.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-rose-950/35 border border-rose-700/70 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-rose-200 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-rose-400" />
+                  Missed from Timetable ({missedSchedule.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('/schedule')}
+                  className="text-[11px] text-rose-300 hover:text-white font-semibold"
+                >
+                  Open Timetable
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {missedSchedule.slice(0, 4).map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => toggleScheduleItem(task.id)}
+                    className="w-full px-3 py-2 rounded-lg bg-charcoal-900/90 hover:bg-charcoal-800 border border-rose-800/50 text-left flex items-center justify-between gap-2 transition"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-mono text-rose-300 mr-2">
+                        {task.time} • {formatOverdueLabel(task.minutesOverdue, isPastDate)}
+                      </span>
+                      <div className="text-xs font-semibold text-white truncate">
+                        {task.title}
+                      </div>
+                    </div>
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-300 border border-emerald-700/60 font-bold flex-shrink-0">
+                      Mark Done
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {reminders.map((item) => {
             const styles = ACCENT_STYLES[item.accent];
             const isDone = item.status === 'done';
