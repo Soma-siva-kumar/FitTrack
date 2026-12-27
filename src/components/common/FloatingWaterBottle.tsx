@@ -45,50 +45,71 @@ interface BottleSvgProps {
 
 const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix }) => {
   const clamped = Math.max(0, Math.min(100, percent));
-  // Bottle interior spans y=36 (top shoulder) down to y=144 (bottom) -> 108px water height
-  const bodyTop = 36;
-  const bodyBottom = 144;
+  // Gym boy silhouette spans y=14 (top of head) down to y=152 (feet) -> 138px fill range
+  const bodyTop = 14;
+  const bodyBottom = 152;
   const maxLiquidHeight = bodyBottom - bodyTop;
   const liquidTopY = bodyBottom - (clamped / 100) * maxLiquidHeight;
-  const clipId = `bottle-clip-${uidSuffix}`;
+  const clipId = `gymboy-clip-${uidSuffix}`;
   const gradId = `water-grad-${uidSuffix}`;
 
-  const w = size === 'lg' ? 104 : 52;
+  const w = size === 'lg' ? 124 : 62;
   const h = size === 'lg' ? 168 : 84;
+
+  // Muscular double-bicep flexing Gym Boy silhouette (centered at x=60)
+  const gymBoyPath = [
+    // Head
+    'M60 12 C68 12 73 18 73 26 C73 33 69 38 65 40',
+    // Right neck & trap to flexed right shoulder
+    'L67 44 L81 47 C89 45 96 48 99 55',
+    // Right bicep curve up to raised forearm & fist
+    'C104 49 109 39 109 30 C109 24 103 21 98 24 C94 26 94 31 96 34',
+    'C95 39 92 43 89 44',
+    // Inner right forearm down to armpit/lats
+    'L88 46 C91 49 91 56 87 60 L92 63 C85 69 78 73 74 79',
+    // Right lats tapering into waist & athletic shorts/legs
+    'L72 95 L79 116 L77 148 C77 152 67 152 66 148 L63 116 L60 107',
+    // Mirror left leg & shorts
+    'L57 116 L54 148 C53 152 43 152 43 148 L41 116 L48 95',
+    // Left waist & lats up to armpit
+    'L46 79 C42 73 35 69 28 63 L33 60 C29 56 29 49 32 46 L31 44',
+    // Left flexed forearm & fist
+    'C28 43 25 39 24 34 C26 31 26 26 22 24 C17 21 11 24 11 30',
+    'C11 39 16 49 21 55 C24 48 31 45 39 47 L53 44 L55 40',
+    // Left side of head back to top
+    'C51 38 47 33 47 26 C47 18 52 12 60 12 Z',
+  ].join(' ');
 
   return (
     <svg
       width={w}
       height={h}
-      viewBox="0 0 100 160"
+      viewBox="0 0 120 162"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="drop-shadow-[0_10px_22px_rgba(6,182,212,0.45)]"
+      className="drop-shadow-[0_10px_24px_rgba(6,182,212,0.5)]"
     >
       <defs>
         <clipPath id={clipId}>
-          <path d="M36 28 H64 L68 38 C76 42 80 50 80 60 V136 C80 144 74 148 66 148 H34 C26 148 20 144 20 136 V60 C20 50 24 42 32 38 Z" />
+          <path d={gymBoyPath} />
         </clipPath>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#06b6d4" stopOpacity="0.95" />
+          <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.96" />
+          <stop offset="45%" stopColor="#06b6d4" stopOpacity="0.96" />
           <stop offset="100%" stopColor="#0284c7" stopOpacity="0.98" />
         </linearGradient>
       </defs>
 
-      {/* Bottle cap */}
-      <rect x="34" y="8" width="32" height="14" rx="5" fill="#0ea5e9" stroke="#bae6fd" strokeWidth="1.8" />
-      <rect x="37" y="21" width="26" height="7" rx="2" fill="#0369a1" />
-
-      {/* Outer translucent glass body */}
+      {/* Outer translucent Gym Boy body shell */}
       <path
-        d="M36 28 H64 L68 38 C76 42 80 50 80 60 V136 C80 144 74 148 66 148 H34 C26 148 20 144 20 136 V60 C20 50 24 42 32 38 Z"
-        fill="rgba(15, 23, 42, 0.72)"
-        stroke="rgba(125, 211, 252, 0.75)"
-        strokeWidth="2.5"
+        d={gymBoyPath}
+        fill="rgba(15, 23, 42, 0.78)"
+        stroke="rgba(125, 211, 252, 0.85)"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
       />
 
-      {/* Clipped Animated Water Liquid */}
+      {/* Clipped Animated Water Liquid filling feet → head */}
       <g clipPath={`url(#${clipId})`}>
         <g
           style={{
@@ -99,75 +120,65 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix
           {/* Back wave */}
           <g className="animate-wave-slow">
             <path
-              d="M0 4 Q25 -6 50 4 T100 4 T150 4 T200 4 V140 H0 Z"
+              d="M0 3 Q30 -6 60 3 T120 3 T180 3 T240 3 V165 H0 Z"
               fill="rgba(34, 211, 238, 0.45)"
             />
           </g>
           {/* Front wave */}
           <g className="animate-wave-fast">
             <path
-              d="M0 7 Q25 14 50 7 T100 7 T150 7 T200 7 V140 H0 Z"
+              d="M0 6 Q30 13 60 6 T120 6 T180 6 T240 6 V165 H0 Z"
               fill={`url(#${gradId})`}
             />
           </g>
-          {/* Bubbles rising gently */}
+          {/* Rising bubbles inside liquid */}
           {clamped > 6 && (
             <>
-              <circle cx="34" cy="36" r="2.6" fill="rgba(224,242,254,0.8)" className="animate-bubble" />
+              <circle cx="48" cy="36" r="2.6" fill="rgba(224,242,254,0.85)" className="animate-bubble" />
               <circle
-                cx="56"
+                cx="64"
                 cy="48"
-                r="2"
-                fill="rgba(224,242,254,0.7)"
+                r="2.1"
+                fill="rgba(224,242,254,0.75)"
                 className="animate-bubble"
-                style={{ animationDelay: '0.9s' }}
+                style={{ animationDelay: '0.8s' }}
               />
               <circle
-                cx="68"
-                cy="42"
-                r="2.4"
-                fill="rgba(224,242,254,0.65)"
+                cx="56"
+                cy="28"
+                r="1.9"
+                fill="rgba(224,242,254,0.7)"
                 className="animate-bubble"
-                style={{ animationDelay: '1.7s' }}
+                style={{ animationDelay: '1.6s' }}
               />
             </>
           )}
         </g>
 
-        {/* Subtle volume graduation marks */}
-        {[58, 82, 106, 130].map((y) => (
-          <line
-            key={y}
-            x1="22"
-            y1={y}
-            x2="31"
-            y2={y}
-            stroke="rgba(224, 242, 254, 0.35)"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        ))}
+        {/* Subtle chest/abs definition lines so the gym boy stays sharp even when full */}
+        <path
+          d="M46 58 Q53 63 60 58 Q67 63 74 58"
+          stroke="rgba(224,242,254,0.32)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        <line x1="60" y1="62" x2="60" y2="88" stroke="rgba(224,242,254,0.22)" strokeWidth="1.4" />
+        <line x1="52" y1="72" x2="68" y2="72" stroke="rgba(224,242,254,0.22)" strokeWidth="1.3" strokeLinecap="round" />
+        <line x1="53" y1="81" x2="67" y2="81" stroke="rgba(224,242,254,0.22)" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Sporty headband accent */}
+        <line x1="47" y1="21" x2="73" y2="21" stroke="rgba(16,185,129,0.7)" strokeWidth="2.5" />
       </g>
 
-      {/* Glass specular shine */}
-      <path
-        d="M30 48 C27 56 27 88 28 128"
-        stroke="rgba(255,255,255,0.45)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
-      <circle cx="30" cy="41" r="2" fill="rgba(255,255,255,0.55)" />
-
-      {/* Center readout inside large bottle */}
+      {/* Center percentage readout inside large hero gym boy */}
       {size === 'lg' && (
         <text
-          x="50"
-          y="102"
+          x="60"
+          y="78"
           textAnchor="middle"
           fill="#ffffff"
-          fontSize="16"
+          fontSize="15"
           fontWeight="900"
-          style={{ textShadow: '0 2px 6px rgba(0,0,0,0.65)' }}
+          style={{ textShadow: '0 2px 6px rgba(0,0,0,0.75)' }}
         >
           {Math.round(clamped)}%
         </text>
