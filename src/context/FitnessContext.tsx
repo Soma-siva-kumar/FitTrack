@@ -17,9 +17,14 @@ import {
   NotificationResponseEntry,
   NotificationResponseStatus,
   PlanTemplate,
+  PlanHistoryEntry,
+  CustomMealPlan,
+  DietPreference,
+  SpecializedProgramId,
 } from '../types';
 import { storageService } from '../services/storageService';
 import { buildActivePlan } from '../services/planCatalog';
+import { calculatePersonalizedNutrition } from '../services/fitnessPlansData';
 import { generateDailyTimetable } from '../services/recommendationEngine';
 import { parseScheduleTimeToMinutes } from '../utils/scheduleUtils';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
@@ -102,6 +107,15 @@ interface FitnessContextType {
   closeResponseModal: () => void;
   startPlan: (template: PlanTemplate, startDate?: string) => Promise<boolean>;
   stopActivePlan: () => Promise<boolean>;
+  pauseActivePlan: () => Promise<boolean>;
+  resumeActivePlan: () => Promise<boolean>;
+  endActivePlan: (markCompleted?: boolean) => Promise<boolean>;
+  switchDietPreference: (diet: DietPreference) => Promise<boolean>;
+  updateSpecializedPrograms: (programs: SpecializedProgramId[]) => Promise<boolean>;
+  planHistory: PlanHistoryEntry[];
+  customMealPlans: CustomMealPlan[];
+  saveCustomMealPlan: (plan: CustomMealPlan) => Promise<void>;
+  deleteCustomMealPlan: (id: string) => Promise<void>;
   regeneratePlanForGoal: (goal: FitnessGoal, options?: Partial<UserSettings>) => Promise<boolean>;
   stats: ChallengeStats;
   cloudStatus: CloudStatus;
@@ -130,6 +144,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [exerciseLibrary, setExerciseLibrary] = useState<ExerciseItem[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurementEntry[]>([]);
   const [dailySchedule, setDailySchedule] = useState<DailyScheduleItem[]>([]);
+  const [planHistory, setPlanHistory] = useState<PlanHistoryEntry[]>([]);
+  const [customMealPlans, setCustomMealPlans] = useState<CustomMealPlan[]>([]);
   const [allNotificationResponses, setAllNotificationResponses] = useState<
     NotificationResponseEntry[]
   >([]);
@@ -161,6 +177,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setExerciseLibrary(storageService.getExerciseLibrary());
       setMeasurements(storageService.getMeasurements());
       setAllNotificationResponses(storageService.getNotificationResponses());
+      setPlanHistory(storageService.getPlanHistory());
+      setCustomMealPlans(storageService.getCustomMealPlans());
       setDailySchedule(storageService.getDailySchedule(selectedDate));
 
       // Check cloud connectivity
@@ -970,12 +988,62 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (template: PlanTemplate, startDate?: string): Promise<boolean> => {
       setIsSaving(true);
       try {
-        const activePlan = buildActivePlan(template, startDate || getCurrentISTDate());
+        // Archive previous active/paused plan into history without overwriting historical records
+        if (settings.activePlan) {
+          await storageService.savePlanHistoryEntry({
+            versionId: settings.activePlan.versionId || `ver_${Date.now()}_prev`,
+            planId: settings.activePlan.id,
+            name: settings.activePlan.name,
+            goal: settings.activePlan.goal,
+            level: settings.activePlan.level || settings.experienceLevel || 'beginner',
+            dietPreference: settings.activePlan.dietPreference || settings.dietPreference || 'vegetarian',
+            specializedPrograms: settings.activePlan.specializedPrograms || settings.specializedPrograms || [],
+            durationDays: settings.activePlan.durationDays,
+            startDate: settings.activePlan.startDate,
+            endDate: settings.activePlan.endDate,
+            endedAt: new Date().toISOString(),
+            status: 'ended',
+            targetCalories: settings.activePlan.targetCalories || settings.calorieTarget,
+            targetProtein: settings.activePlan.targetProtein || settings.proteinTarget,
+            startingWeightKg: settings.startingWeightKg,
+            targetWeightKg: settings.targetWeightKg,
+          });
+        }
+
+        const mergedForCalc: UserSettings = {
+          ...settings,
+          fitnessGoal: template.goal,
+          experienceLevel: settings.experienceLevel || template.level,
+        };
+        const nutrition = calculatePersonalizedNutrition(mergedForCalc);
+        const versionId = `ver_${Date.now()}`;
+        const basePlan = buildActivePlan(template, startDate || getCurrentISTDate());
+        const activePlan = {
+          ...basePlan,
+          versionId,
+          level: settings.experienceLevel || template.level,
+          dietPreference: settings.dietPreference || 'vegetarian',
+          specializedPrograms: settings.specializedPrograms || [],
+          status: 'active' as const,
+          targetCalories: nutrition.calories,
+          targetProtein: nutrition.proteinG,
+          targetCarbs: nutrition.carbsG,
+          targetFat: nutrition.fatG,
+          targetFibre: nutrition.fibreG,
+        };
+
         const nextSettings: UserSettings = {
           ...settings,
           activePlan,
           fitnessGoal: template.goal,
           goal: template.name,
+          calorieTarget: nutrition.calories,
+          calorieTargetMin: nutrition.calories - 100,
+          calorieTargetMax: nutrition.calories + 100,
+          proteinTarget: nutrition.proteinG,
+          proteinTargetMin: Math.max(50, nutrition.proteinG - 10),
+          proteinTargetMax: nutrition.proteinG + 10,
+          waterTargetLiters: nutrition.waterL,
           trainingDaysPerWeek: template.workoutsPerWeek,
           workoutFrequencyPerWeek: template.workoutsPerWeek,
           allowOutsideChallengeDates: true,
@@ -983,6 +1051,24 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const res = await storageService.saveSettings(nextSettings);
         if (res.success) {
           setSettings(nextSettings);
+          await storageService.savePlanHistoryEntry({
+            versionId,
+            planId: activePlan.id,
+            name: activePlan.name,
+            goal: activePlan.goal,
+            level: activePlan.level,
+            dietPreference: activePlan.dietPreference,
+            specializedPrograms: activePlan.specializedPrograms,
+            durationDays: activePlan.durationDays,
+            startDate: activePlan.startDate,
+            endDate: activePlan.endDate,
+            status: 'active',
+            targetCalories: nutrition.calories,
+            targetProtein: nutrition.proteinG,
+            startingWeightKg: settings.startingWeightKg,
+            targetWeightKg: settings.targetWeightKg,
+          });
+          setPlanHistory(storageService.getPlanHistory());
           await storageService.regeneratePlanForGoal(template.goal, {
             activePlan,
             goal: template.name,
@@ -991,7 +1077,6 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             allowOutsideChallengeDates: true,
           });
           await refreshAllData();
-          // Immediately regenerate today's timetable with the selected plan's food intake & targets
           const latestSettings = storageService.getSettings();
           const freshSchedule = generateDailyTimetable(selectedDate, {
             ...latestSettings,
@@ -1001,7 +1086,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
           });
           storageService.saveDailySchedule(selectedDate, freshSchedule);
           setDailySchedule(freshSchedule);
-          showToast(`Started "${template.name}" (${template.durationDays} days)! Timetable meals updated.`, 'success');
+          showToast(`Activated "${template.name}" (${template.durationDays} days)!`, 'success');
           return true;
         }
         showToast(res.error || 'Could not start plan.', 'error');
@@ -1013,29 +1098,218 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [refreshAllData, selectedDate, settings, showToast]
   );
 
-  const stopActivePlan = useCallback(async (): Promise<boolean> => {
+  const pauseActivePlan = useCallback(async (): Promise<boolean> => {
+    if (!settings.activePlan) return false;
     setIsSaving(true);
     try {
-      const previousName = settings.activePlan?.name || 'Active plan';
-      const nextSettings: UserSettings = {
-        ...settings,
-        activePlan: null,
-        allowOutsideChallengeDates: true,
+      const updated = {
+        ...settings.activePlan,
+        status: 'paused' as const,
+        pausedAt: new Date().toISOString(),
       };
-      const res = await storageService.saveSettings(nextSettings);
-      if (res.success) {
-        setSettings(nextSettings);
-        storageService.clearAllDailySchedules();
-        setDailySchedule([]);
-        showToast(`Stopped "${previousName}". Timetable cleared until you pick a new plan.`, 'info');
-        return true;
+      const nextSettings = { ...settings, activePlan: updated };
+      await storageService.saveSettings(nextSettings);
+      if (updated.versionId) {
+        await storageService.savePlanHistoryEntry({
+          versionId: updated.versionId,
+          planId: updated.id,
+          name: updated.name,
+          goal: updated.goal,
+          level: updated.level || settings.experienceLevel || 'beginner',
+          dietPreference: updated.dietPreference || settings.dietPreference || 'vegetarian',
+          specializedPrograms: updated.specializedPrograms || settings.specializedPrograms || [],
+          durationDays: updated.durationDays,
+          startDate: updated.startDate,
+          endDate: updated.endDate,
+          status: 'paused',
+          targetCalories: updated.targetCalories || settings.calorieTarget,
+          targetProtein: updated.targetProtein || settings.proteinTarget,
+          startingWeightKg: settings.startingWeightKg,
+          targetWeightKg: settings.targetWeightKg,
+        });
+        setPlanHistory(storageService.getPlanHistory());
       }
-      showToast(res.error || 'Could not stop plan.', 'error');
-      return false;
+      setSettings(nextSettings);
+      showToast(`Paused "${updated.name}". Resume anytime.`, 'info');
+      return true;
     } finally {
       setIsSaving(false);
     }
   }, [settings, showToast]);
+
+  const resumeActivePlan = useCallback(async (): Promise<boolean> => {
+    if (!settings.activePlan) return false;
+    setIsSaving(true);
+    try {
+      const updated = {
+        ...settings.activePlan,
+        status: 'active' as const,
+        pausedAt: undefined,
+      };
+      const nextSettings = { ...settings, activePlan: updated };
+      await storageService.saveSettings(nextSettings);
+      if (updated.versionId) {
+        await storageService.savePlanHistoryEntry({
+          versionId: updated.versionId,
+          planId: updated.id,
+          name: updated.name,
+          goal: updated.goal,
+          level: updated.level || settings.experienceLevel || 'beginner',
+          dietPreference: updated.dietPreference || settings.dietPreference || 'vegetarian',
+          specializedPrograms: updated.specializedPrograms || settings.specializedPrograms || [],
+          durationDays: updated.durationDays,
+          startDate: updated.startDate,
+          endDate: updated.endDate,
+          status: 'active',
+          targetCalories: updated.targetCalories || settings.calorieTarget,
+          targetProtein: updated.targetProtein || settings.proteinTarget,
+          startingWeightKg: settings.startingWeightKg,
+          targetWeightKg: settings.targetWeightKg,
+        });
+        setPlanHistory(storageService.getPlanHistory());
+      }
+      setSettings(nextSettings);
+      showToast(`Resumed "${updated.name}"!`, 'success');
+      return true;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [settings, showToast]);
+
+  const endActivePlan = useCallback(
+    async (markCompleted = false): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const current = settings.activePlan;
+        if (current) {
+          await storageService.savePlanHistoryEntry({
+            versionId: current.versionId || `ver_${Date.now()}`,
+            planId: current.id,
+            name: current.name,
+            goal: current.goal,
+            level: current.level || settings.experienceLevel || 'beginner',
+            dietPreference: current.dietPreference || settings.dietPreference || 'vegetarian',
+            specializedPrograms: current.specializedPrograms || settings.specializedPrograms || [],
+            durationDays: current.durationDays,
+            startDate: current.startDate,
+            endDate: current.endDate,
+            endedAt: new Date().toISOString(),
+            status: markCompleted ? 'completed' : 'ended',
+            targetCalories: current.targetCalories || settings.calorieTarget,
+            targetProtein: current.targetProtein || settings.proteinTarget,
+            startingWeightKg: settings.startingWeightKg,
+            targetWeightKg: settings.targetWeightKg,
+          });
+          setPlanHistory(storageService.getPlanHistory());
+        }
+        const nextSettings: UserSettings = {
+          ...settings,
+          activePlan: null,
+          allowOutsideChallengeDates: true,
+        };
+        const res = await storageService.saveSettings(nextSettings);
+        if (res.success) {
+          setSettings(nextSettings);
+          storageService.clearAllDailySchedules();
+          setDailySchedule([]);
+          showToast(
+            markCompleted
+              ? `Congrats! "${current?.name || 'Plan'}" saved to Plan History as Completed.`
+              : `Ended "${current?.name || 'Active plan'}". History preserved!`,
+            markCompleted ? 'success' : 'info'
+          );
+          return true;
+        }
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [settings, showToast]
+  );
+
+  const stopActivePlan = useCallback(async () => endActivePlan(false), [endActivePlan]);
+
+  const switchDietPreference = useCallback(
+    async (diet: DietPreference): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const dietLabel =
+          diet === 'vegetarian'
+            ? 'Vegetarian; no eggs or meat'
+            : diet === 'eggetarian'
+            ? 'Eggetarian (veg + eggs, no meat/fish)'
+            : diet === 'vegan'
+            ? 'Vegan (plant-based only)'
+            : 'Non-vegetarian';
+        const nextSettings: UserSettings = {
+          ...settings,
+          dietPreference: diet,
+          diet: dietLabel,
+          activePlan: settings.activePlan
+            ? { ...settings.activePlan, dietPreference: diet }
+            : null,
+        };
+        await storageService.saveSettings(nextSettings);
+        setSettings(nextSettings);
+        if (nextSettings.activePlan) {
+          const refreshed = generateDailyTimetable(selectedDate, nextSettings);
+          storageService.saveDailySchedule(selectedDate, refreshed);
+          setDailySchedule(refreshed);
+        }
+        showToast(`Switched diet to ${diet.replace('_', '-')}. Goal unchanged!`, 'success');
+        return true;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [selectedDate, settings, showToast]
+  );
+
+  const updateSpecializedPrograms = useCallback(
+    async (programs: SpecializedProgramId[]): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const nextSettings: UserSettings = {
+          ...settings,
+          specializedPrograms: programs,
+          activePlan: settings.activePlan
+            ? { ...settings.activePlan, specializedPrograms: programs }
+            : null,
+        };
+        await storageService.saveSettings(nextSettings);
+        setSettings(nextSettings);
+        showToast(
+          programs.length
+            ? `Updated ${programs.length} specialized focus program(s).`
+            : 'Cleared specialized programs.',
+          'success'
+        );
+        return true;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [settings, showToast]
+  );
+
+  const saveCustomMealPlan = useCallback(
+    async (plan: CustomMealPlan) => {
+      await storageService.saveCustomMealPlan(plan);
+      setCustomMealPlans(storageService.getCustomMealPlans());
+      showToast(`Saved custom meal plan "${plan.name}"!`, 'success');
+    },
+    [showToast]
+  );
+
+  const deleteCustomMealPlan = useCallback(
+    async (id: string) => {
+      await storageService.deleteCustomMealPlan(id);
+      setCustomMealPlans(storageService.getCustomMealPlans());
+      showToast('Deleted custom meal plan.', 'info');
+    },
+    [showToast]
+  );
 
   const regeneratePlanForGoal = useCallback(
     async (goal: FitnessGoal, options: Partial<UserSettings> = {}): Promise<boolean> => {
@@ -1106,6 +1380,15 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     closeResponseModal,
     startPlan,
     stopActivePlan,
+    pauseActivePlan,
+    resumeActivePlan,
+    endActivePlan,
+    switchDietPreference,
+    updateSpecializedPrograms,
+    planHistory,
+    customMealPlans,
+    saveCustomMealPlan,
+    deleteCustomMealPlan,
     regeneratePlanForGoal,
     stats,
     cloudStatus,

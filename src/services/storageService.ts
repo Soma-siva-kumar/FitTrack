@@ -11,6 +11,9 @@ import {
   FitnessGoal,
   DailyScheduleItem,
   NotificationResponseEntry,
+  PlanHistoryEntry,
+  CustomMealPlan,
+  PlanChecklistState,
 } from '../types';
 import { DEFAULT_USER_SETTINGS, EXERCISE_LIBRARY, INITIAL_MEAL_TEMPLATES } from './seedData';
 import { generateInitial82DaySchedule } from './workoutGenerator';
@@ -45,6 +48,9 @@ const KEYS = {
   SETTINGS: 'ft82_settings',
   DAILY_SCHEDULE: 'ft82_daily_schedule',
   NOTIFICATION_RESPONSES: 'ft82_notification_responses',
+  PLAN_HISTORY: 'ft82_plan_history',
+  CUSTOM_MEAL_PLANS: 'ft82_custom_meal_plans',
+  PLAN_CHECKLIST: 'ft82_plan_checklist',
   INITIALIZED: 'ft82_initialized_v1',
 };
 
@@ -57,6 +63,8 @@ const FIRESTORE_COLLECTIONS = [
   'ExerciseLibrary',
   'BodyMeasurements',
   'NotificationResponses',
+  'PlanHistory',
+  'CustomMealPlans',
 ] as const;
 
 function stripUndefined<T>(value: T): T {
@@ -149,6 +157,8 @@ class StorageService {
         measSnap,
         scheduleSnap,
         responseSnap,
+        planHistorySnap,
+        customMealSnap,
       ] = await Promise.all([
         getDocs(collection(firebaseDb, 'users', uid, 'DailyProgress')),
         getDocs(collection(firebaseDb, 'users', uid, 'FoodLog')),
@@ -159,6 +169,8 @@ class StorageService {
         getDocs(collection(firebaseDb, 'users', uid, 'BodyMeasurements')),
         getDocs(collection(firebaseDb, 'users', uid, 'DailySchedule')),
         getDocs(collection(firebaseDb, 'users', uid, 'NotificationResponses')),
+        getDocs(collection(firebaseDb, 'users', uid, 'PlanHistory')),
+        getDocs(collection(firebaseDb, 'users', uid, 'CustomMealPlans')),
       ]);
 
       const hasRemoteData =
@@ -237,6 +249,14 @@ class StorageService {
       localStorage.setItem(
         KEYS.NOTIFICATION_RESPONSES,
         JSON.stringify(responseSnap.docs.map((d) => d.data() as NotificationResponseEntry))
+      );
+      localStorage.setItem(
+        KEYS.PLAN_HISTORY,
+        JSON.stringify(planHistorySnap.docs.map((d) => d.data() as PlanHistoryEntry))
+      );
+      localStorage.setItem(
+        KEYS.CUSTOM_MEAL_PLANS,
+        JSON.stringify(customMealSnap.docs.map((d) => d.data() as CustomMealPlan))
       );
 
       // Hydrate saved daily schedules
@@ -1099,6 +1119,80 @@ class StorageService {
     } catch (err) {
       return { success: false, error: (err as Error).message };
     }
+  }
+
+  // --- PLAN HISTORY (Preserves every active/paused/completed/ended plan version) ---
+  public getPlanHistory(): PlanHistoryEntry[] {
+    const raw = localStorage.getItem(KEYS.PLAN_HISTORY);
+    if (!raw) return [];
+    try {
+      const list = JSON.parse(raw) as PlanHistoryEntry[];
+      return list.sort((a, b) => (b.startDate + b.versionId).localeCompare(a.startDate + a.versionId));
+    } catch {
+      return [];
+    }
+  }
+
+  public async savePlanHistoryEntry(entry: PlanHistoryEntry): Promise<void> {
+    const all = this.getPlanHistory();
+    const idx = all.findIndex((p) => p.versionId === entry.versionId);
+    if (idx >= 0) {
+      all[idx] = entry;
+    } else {
+      all.unshift(entry);
+    }
+    localStorage.setItem(KEYS.PLAN_HISTORY, JSON.stringify(all));
+    await this.postCloudRecord('PlanHistory', { ...entry, id: entry.versionId });
+  }
+
+  // --- CUSTOM MEAL PLANS ---
+  public getCustomMealPlans(): CustomMealPlan[] {
+    const raw = localStorage.getItem(KEYS.CUSTOM_MEAL_PLANS);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw) as CustomMealPlan[];
+    } catch {
+      return [];
+    }
+  }
+
+  public async saveCustomMealPlan(plan: CustomMealPlan): Promise<void> {
+    const all = this.getCustomMealPlans();
+    const idx = all.findIndex((p) => p.id === plan.id);
+    if (idx >= 0) all[idx] = plan;
+    else all.unshift(plan);
+    localStorage.setItem(KEYS.CUSTOM_MEAL_PLANS, JSON.stringify(all));
+    await this.postCloudRecord('CustomMealPlans', plan);
+  }
+
+  public async deleteCustomMealPlan(id: string): Promise<void> {
+    const all = this.getCustomMealPlans().filter((p) => p.id !== id);
+    localStorage.setItem(KEYS.CUSTOM_MEAL_PLANS, JSON.stringify(all));
+    await this.deleteCloudRecord('CustomMealPlans', id);
+  }
+
+  // --- DAILY PLAN CHECKLIST ---
+  public getPlanChecklist(date: string): PlanChecklistState {
+    const defaults: PlanChecklistState = {
+      workoutCompleted: false,
+      dietFollowed: false,
+      proteinTargetReached: false,
+      fibreTargetReached: false,
+      waterTargetReached: false,
+      cardioCompleted: false,
+      recoveryCompleted: false,
+    };
+    const raw = localStorage.getItem(`${KEYS.PLAN_CHECKLIST}_${date}`);
+    if (!raw) return defaults;
+    try {
+      return { ...defaults, ...JSON.parse(raw) };
+    } catch {
+      return defaults;
+    }
+  }
+
+  public savePlanChecklist(date: string, state: PlanChecklistState): void {
+    localStorage.setItem(`${KEYS.PLAN_CHECKLIST}_${date}`, JSON.stringify(state));
   }
 
   /**

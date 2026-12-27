@@ -11,7 +11,7 @@ export type FitnessGoal =
 export type PreferredWorkoutTime = 'morning' | 'afternoon' | 'evening';
 export type WorkoutLocation = 'home' | 'gym' | 'both';
 export type EquipmentLevel = 'bodyweight' | 'backpack' | 'dumbbells' | 'resistance_bands' | 'full_gym';
-export type DietPreference = 'vegetarian' | 'vegan' | 'non_vegetarian';
+export type DietPreference = 'vegetarian' | 'vegan' | 'non_vegetarian' | 'eggetarian';
 export type BudgetLevel = 'low' | 'moderate' | 'flexible';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 export type ActivityLevel = 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active';
@@ -233,9 +233,124 @@ export interface UserSettings {
   regionalCuisine?: string;
   trainingDaysPerWeek?: number;
   activePlan?: ActivePlan | null;
+  gender?: 'male' | 'female' | 'other';
+  dailyFoodBudgetInr?: number;
+  specializedPrograms?: SpecializedProgramId[];
   loginStreakCount?: number;
   longestStreakCount?: number;
   lastVisitDate?: string; // YYYY-MM-DD (IST)
+}
+
+export type SpecializedProgramId =
+  | 'chest'
+  | 'back'
+  | 'arms'
+  | 'shoulders'
+  | 'legs'
+  | 'core'
+  | 'calisthenics'
+  | 'mobility'
+  | 'sports'
+  | 'home_workout'
+  | 'gym_workout';
+
+export interface SpecializedProgram {
+  id: SpecializedProgramId;
+  name: string;
+  tagline: string;
+  category: 'muscle' | 'style' | 'environment';
+  bonusExercises: {
+    name: string;
+    targetMuscle: string;
+    equipment: string;
+    sets: number;
+    repsOrDuration: string;
+    restSec: number;
+    level: ExperienceLevel;
+    instructions: string;
+    commonMistake: string;
+    beginnerAlternative: string;
+  }[];
+}
+
+export type FoodDbCategory = 'protein' | 'carbs' | 'fats' | 'produce';
+
+export interface FoodDatabaseItem {
+  id: string;
+  name: string;
+  category: FoodDbCategory;
+  dietClassification: 'vegetarian' | 'eggetarian' | 'non_vegetarian';
+  servingSizeLabel: string;
+  servingGrams: number;
+  rawOrCooked: 'raw' | 'cooked' | 'ready';
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  approxCostInr: number;
+  prepInstructions: string;
+  imageUrl?: string;
+}
+
+export interface GeneratedMealSlotItem {
+  foodId: string;
+  name: string;
+  quantity: number;
+  servingLabel: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  costInr: number;
+}
+
+export interface GeneratedMealSlot {
+  id: string;
+  slotKey: 'breakfast' | 'mid_morning' | 'lunch' | 'pre_workout' | 'post_workout' | 'dinner';
+  label: string;
+  time: string;
+  items: GeneratedMealSlotItem[];
+}
+
+export interface CustomMealPlan {
+  id: string;
+  name: string;
+  goal: FitnessGoal;
+  dietPreference: DietPreference;
+  slots: GeneratedMealSlot[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlanChecklistState {
+  workoutCompleted: boolean;
+  dietFollowed: boolean;
+  proteinTargetReached: boolean;
+  fibreTargetReached: boolean;
+  waterTargetReached: boolean;
+  cardioCompleted: boolean;
+  recoveryCompleted: boolean;
+}
+
+export interface PlanHistoryEntry {
+  versionId: string;
+  planId: string;
+  name: string;
+  goal: FitnessGoal;
+  level: ExperienceLevel;
+  dietPreference: DietPreference;
+  specializedPrograms: SpecializedProgramId[];
+  durationDays: number;
+  startDate: string;
+  endDate: string;
+  endedAt?: string;
+  status: 'active' | 'paused' | 'completed' | 'ended';
+  targetCalories: number;
+  targetProtein: number;
+  startingWeightKg: number;
+  targetWeightKg?: number;
 }
 
 export interface PlanTemplate {
@@ -252,15 +367,26 @@ export interface PlanTemplate {
 
 export interface ActivePlan {
   id: string;
+  versionId?: string;
   name: string;
   description: string;
   durationDays: number;
   goal: FitnessGoal;
+  level?: ExperienceLevel;
+  dietPreference?: DietPreference;
+  specializedPrograms?: SpecializedProgramId[];
   workoutsPerWeek: number;
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
-  status: 'active';
+  status: 'active' | 'paused' | 'completed' | 'ended';
   startedAt: string; // ISO timestamp
+  pausedAt?: string;
+  endedAt?: string;
+  targetCalories?: number;
+  targetProtein?: number;
+  targetCarbs?: number;
+  targetFat?: number;
+  targetFibre?: number;
 }
 
 export interface CloudStatus {
