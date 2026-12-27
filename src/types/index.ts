@@ -233,6 +233,9 @@ export interface UserSettings {
   regionalCuisine?: string;
   trainingDaysPerWeek?: number;
   activePlan?: ActivePlan | null;
+  loginStreakCount?: number;
+  longestStreakCount?: number;
+  lastVisitDate?: string; // YYYY-MM-DD (IST)
 }
 
 export interface PlanTemplate {

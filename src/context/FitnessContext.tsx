@@ -23,9 +23,8 @@ import { buildActivePlan } from '../services/planCatalog';
 import { parseScheduleTimeToMinutes } from '../utils/scheduleUtils';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
 import {
-  CHALLENGE_START_DATE,
+  addDays,
   getCurrentISTDate,
-  isWithinChallenge,
   TOTAL_CHALLENGE_DAYS,
   getChallengeDayNumber,
 } from '../utils/dateUtils';
@@ -202,6 +201,47 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return workoutLogs.filter((w) => w.date === selectedDate);
   }, [workoutLogs, selectedDate]);
 
+  // Track daily app-open streak (increments by +1 for every consecutive IST day the app is opened)
+  const recordDailyVisitStreak = useCallback(() => {
+    const today = getCurrentISTDate();
+    const current = storageService.getSettings();
+
+    if (current.lastVisitDate === today && (current.loginStreakCount || 0) >= 1) {
+      return;
+    }
+
+    const yesterday = addDays(today, -1);
+    const prevStreak = current.loginStreakCount || 0;
+    const nextStreak = current.lastVisitDate === yesterday ? prevStreak + 1 : 1;
+    const nextLongest = Math.max(current.longestStreakCount || 0, nextStreak);
+
+    const updated: UserSettings = {
+      ...current,
+      loginStreakCount: nextStreak,
+      longestStreakCount: nextLongest,
+      lastVisitDate: today,
+    };
+
+    setSettings(updated);
+    storageService.saveSettings(updated).catch(() => {
+      // Saved locally; background auto-sync will retry when online
+    });
+  }, []);
+
+  // Run visit streak check on initial load and whenever the user returns to the tab (e.g. next day)
+  useEffect(() => {
+    if (isLoading) return;
+    recordDailyVisitStreak();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        recordDailyVisitStreak();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isLoading, recordDailyVisitStreak]);
+
   // Calculate comprehensive statistics
   const stats: ChallengeStats = useMemo(() => {
     const today = getCurrentISTDate();
@@ -213,16 +253,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const daysCompleted = completedDaysList.length;
     const daysRemaining = Math.max(0, totalDays - currentDay);
 
-    // Consecutive streak ending today or recent completed days
-    let streakDays = 0;
-    const sortedProgress = [...dailyProgressList].sort((a, b) => b.date.localeCompare(a.date));
-    for (const p of sortedProgress) {
-      if (p.completionPercentage >= 50 || p.foodLoggingCompleted || p.workoutCompleted || p.restDay) {
-        streakDays++;
-      } else {
-        break;
-      }
-    }
+    // Daily app-open streak (+1 each consecutive day opened; falls back to 1 on first open today)
+    const streakDays = Math.max(1, settings.loginStreakCount || 1);
 
     // Workouts completed count
     const workoutsCompletedCount = dailyProgressList.filter((p) => p.workoutCompleted).length;
@@ -274,6 +306,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const res = await storageService.loadAllFromFirestore(uid, phoneNumber);
         setCloudStatus(storageService.getCloudStatus());
         await refreshAllData();
+        recordDailyVisitStreak();
         if (res.success) {
           showToast(
             res.seeded
@@ -288,7 +321,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setIsSaving(false);
       }
     },
-    [refreshAllData, showToast]
+    [refreshAllData, recordDailyVisitStreak, showToast]
   );
 
   const clearUserCloudSession = useCallback(async () => {
