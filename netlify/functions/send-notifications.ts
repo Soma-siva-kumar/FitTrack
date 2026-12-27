@@ -1,6 +1,6 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
-import { CORS_HEADERS, extractBearerToken, getFirebaseAdmin } from './_firebaseAdmin';
-import { runScheduledReminderSweep } from './_reminderRunner';
+import { CORS_HEADERS, extractBearerToken, getFirebaseAdmin } from './lib/firebaseAdmin';
+import { runScheduledReminderSweep } from './lib/reminderRunner';
 
 export const handler: Handler = async (event: HandlerEvent) => {
   if (event.httpMethod === 'OPTIONS') {

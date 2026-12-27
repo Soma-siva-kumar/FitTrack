@@ -1,5 +1,5 @@
 import type { Handler, HandlerEvent } from '@netlify/functions';
-import { CORS_HEADERS, extractBearerToken, getFirebaseAdmin } from './_firebaseAdmin';
+import { CORS_HEADERS, extractBearerToken, getFirebaseAdmin } from './lib/firebaseAdmin';
 
 export const handler: Handler = async (event: HandlerEvent) => {
   if (event.httpMethod === 'OPTIONS') {

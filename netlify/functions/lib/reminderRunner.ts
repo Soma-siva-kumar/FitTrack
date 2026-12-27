@@ -1,4 +1,4 @@
-import { getFirebaseAdmin } from './_firebaseAdmin';
+import { getFirebaseAdmin } from './firebaseAdmin';
 
 interface SweepSummary {
   checked: number;

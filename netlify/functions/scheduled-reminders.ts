@@ -1,5 +1,5 @@
 import { schedule } from '@netlify/functions';
-import { runScheduledReminderSweep } from './_reminderRunner';
+import { runScheduledReminderSweep } from './lib/reminderRunner';
 
 /**
  * Netlify Scheduled Function running every 15 minutes in production.
