@@ -35,9 +35,17 @@ function formatAuthError(err: unknown): string {
     case 'auth/operation-not-allowed':
       return 'Phone Sign-In is not enabled in Firebase Console. Enable it under Authentication > Sign-in method > Phone.';
     case 'auth/billing-not-enabled':
-      return 'Firebase SMS billing is required for real numbers, or add a Test Phone Number in Firebase Console.';
+      return 'Firebase Blaze billing is required to send real SMS OTPs. Upgrade in Firebase Console or add a Test Phone Number under Authentication → Sign-in method → Phone.';
+    case 'auth/invalid-app-credential':
+      return 'Invalid app credential / reCAPTCHA check. Check Authorized domains in Firebase Console and disable ad-blockers for this site.';
+    case 'auth/network-request-failed':
+      return 'Network error while contacting Firebase. Check your internet connection or disable ad-blockers blocking reCAPTCHA.';
+    case 'auth/quota-exceeded':
+      return 'Daily SMS quota exceeded in Firebase. Wait or use a Test Phone Number in Firebase Console.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.';
     default:
-      return message || 'Authentication failed. Please try again.';
+      return message ? `${code ? `[${code}] ` : ''}${message}` : 'Authentication failed. Please try again.';
   }
 }
 

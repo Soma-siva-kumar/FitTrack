@@ -114,8 +114,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore cleanup errors
       }
       recaptchaVerifierRef.current = null;
-      recaptchaContainerRef.current = null;
     }
+    if (recaptchaContainerRef.current && typeof document !== 'undefined') {
+      const el = document.getElementById(recaptchaContainerRef.current);
+      if (el) {
+        el.innerHTML = '';
+      }
+    }
+    recaptchaContainerRef.current = null;
   }, []);
 
   const persistPreferences = useCallback(
@@ -258,9 +264,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!recaptchaVerifierRef.current || recaptchaContainerRef.current !== recaptchaContainerId) {
         clearRecaptcha();
-        recaptchaVerifierRef.current = new RecaptchaVerifier(firebaseAuth, recaptchaContainerId, {
+        const container = document.getElementById(recaptchaContainerId);
+        if (container) {
+          container.innerHTML = '';
+        }
+        const verifier = new RecaptchaVerifier(firebaseAuth, recaptchaContainerId, {
           size: 'invisible',
         });
+        await verifier.render();
+        recaptchaVerifierRef.current = verifier;
         recaptchaContainerRef.current = recaptchaContainerId;
       }
 
