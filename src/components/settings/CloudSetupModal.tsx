@@ -25,7 +25,7 @@ service cloud.firestore {
 }`;
 
 export const CloudSetupModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { cloudStatus, refreshCloudStatus, syncLocalToCloud, isSaving } = useFitness();
+  const { cloudStatus, refreshCloudStatus } = useFitness();
   const [testing, setTesting] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -182,15 +182,10 @@ export const CloudSetupModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </button>
 
           {cloudStatus.connected && (
-            <button
-              type="button"
-              onClick={syncLocalToCloud}
-              disabled={isSaving}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Sync Local Data to Firebase</span>
-            </button>
+            <span className="text-xs text-emerald-300 flex items-center gap-1.5 px-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Auto-sync active</span>
+            </span>
           )}
         </div>
       </div>

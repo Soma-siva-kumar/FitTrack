@@ -32,7 +32,6 @@ export const SettingsPage: React.FC = () => {
     measurements,
     cloudStatus,
     refreshCloudStatus,
-    syncLocalToCloud,
     isSaving,
   } = useFitness();
 
@@ -137,14 +136,10 @@ export const SettingsPage: React.FC = () => {
           </button>
 
           {cloudStatus.connected && (
-            <button
-              onClick={syncLocalToCloud}
-              disabled={isSaving}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Sync All Local Data to Firebase</span>
-            </button>
+            <span className="text-[11px] text-emerald-300 flex items-center gap-1.5 px-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Auto-sync is active</span>
+            </span>
           )}
         </div>
       </div>

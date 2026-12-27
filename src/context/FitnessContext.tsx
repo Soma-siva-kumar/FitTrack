@@ -655,16 +655,44 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       const res = await storageService.syncAllToCloud();
       if (res.success) {
-        showToast(res.message, 'success');
         await refreshCloudStatus();
-      } else {
-        showToast(res.message, 'error');
       }
       return res;
     } finally {
       setIsSaving(false);
     }
-  }, [refreshCloudStatus, showToast]);
+  }, [refreshCloudStatus]);
+
+  // Automatically sync pending/local data to Firebase whenever the browser reconnects
+  // or the user returns to this tab while signed in.
+  useEffect(() => {
+    const runSilentAutoSync = () => {
+      if (!storageService.getActiveUid() || !navigator.onLine) return;
+      storageService
+        .syncAllToCloud()
+        .then((res) => {
+          if (res.success) {
+            setCloudStatus(storageService.getCloudStatus());
+          }
+        })
+        .catch(() => {
+          // Will retry automatically on next reconnect or tab focus
+        });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runSilentAutoSync();
+      }
+    };
+
+    window.addEventListener('online', runSilentAutoSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('online', runSilentAutoSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   const exportDataToExcel = useCallback(() => {
     exportFullExcelWorkbook({

@@ -8,7 +8,6 @@ import {
   Cloud,
   CheckCircle2,
   AlertTriangle,
-  UploadCloud,
   FileSpreadsheet,
   Target,
   Dumbbell,
@@ -31,7 +30,6 @@ export const ProfilePage: React.FC = () => {
     measurements,
     allNotificationResponses,
     cloudStatus,
-    syncLocalToCloud,
     exportDataToExcel,
     isSaving,
     showToast,
@@ -373,15 +371,10 @@ export const ProfilePage: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           {cloudStatus.connected ? (
-            <button
-              type="button"
-              onClick={syncLocalToCloud}
-              disabled={isSaving}
-              className="px-4 py-2.5 rounded-xl bg-charcoal-850 hover:bg-charcoal-800 border border-charcoal-750 text-emerald-300 font-bold flex items-center gap-1.5 transition"
-            >
-              <UploadCloud className="w-4 h-4" />
-              <span>Sync All My Data to Firebase</span>
-            </button>
+            <span className="text-[11px] text-emerald-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              Your data saves & syncs automatically.
+            </span>
           ) : (
             <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <Cloud className="w-3.5 h-3.5 text-amber-400" />
