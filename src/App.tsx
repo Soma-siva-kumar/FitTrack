@@ -13,6 +13,7 @@ import {
 } from './components/common/RemindersPopupModal';
 import { NotificationResponseModal } from './components/common/NotificationResponseModal';
 import { FloatingWaterBottle } from './components/common/FloatingWaterBottle';
+import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 import { useAuth } from './context/AuthContext';
 import { NotificationResponseEntry } from './types';
 import { DashboardPage } from './pages/DashboardPage';
@@ -198,6 +199,9 @@ export const App: React.FC = () => {
 
       {/* Floating Animated Water Bottle & Mini Water Intake Page */}
       <FloatingWaterBottle />
+
+      {/* Install FitTrack as App (PWA) Prompt */}
+      <PwaInstallPrompt />
 
       {/* Foreground FCM Notification Banner */}
       {foregroundNotice && (
