@@ -20,6 +20,7 @@ import {
 } from '../types';
 import { storageService } from '../services/storageService';
 import { buildActivePlan } from '../services/planCatalog';
+import { generateDailyTimetable } from '../services/recommendationEngine';
 import { parseScheduleTimeToMinutes } from '../utils/scheduleUtils';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
 import {
@@ -990,8 +991,17 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             allowOutsideChallengeDates: true,
           });
           await refreshAllData();
-          setDailySchedule(storageService.getDailySchedule(selectedDate));
-          showToast(`Started "${template.name}" (${template.durationDays} days)!`, 'success');
+          // Immediately regenerate today's timetable with the selected plan's food intake & targets
+          const latestSettings = storageService.getSettings();
+          const freshSchedule = generateDailyTimetable(selectedDate, {
+            ...latestSettings,
+            activePlan,
+            fitnessGoal: template.goal,
+            dietPreference: settings.dietPreference || latestSettings.dietPreference,
+          });
+          storageService.saveDailySchedule(selectedDate, freshSchedule);
+          setDailySchedule(freshSchedule);
+          showToast(`Started "${template.name}" (${template.durationDays} days)! Timetable meals updated.`, 'success');
           return true;
         }
         showToast(res.error || 'Could not start plan.', 'error');
@@ -1015,7 +1025,9 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const res = await storageService.saveSettings(nextSettings);
       if (res.success) {
         setSettings(nextSettings);
-        showToast(`Stopped "${previousName}". You can pick a new plan anytime in Plans.`, 'info');
+        storageService.clearAllDailySchedules();
+        setDailySchedule([]);
+        showToast(`Stopped "${previousName}". Timetable cleared until you pick a new plan.`, 'info');
         return true;
       }
       showToast(res.error || 'Could not stop plan.', 'error');

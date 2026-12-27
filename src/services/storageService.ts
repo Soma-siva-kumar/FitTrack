@@ -993,21 +993,44 @@ class StorageService {
     }
   }
 
-  // --- DAILY SCHEDULE & TIMETABLE (Morning to Evening) ---
+  // --- DAILY SCHEDULE & TIMETABLE (Empty initially until user selects a plan or adds tasks) ---
   public getDailySchedule(date: string): DailyScheduleItem[] {
     const key = `${KEYS.DAILY_SCHEDULE}_${date}`;
     const raw = localStorage.getItem(key);
     if (raw) {
       try {
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
       } catch {
-        // Fall back to generation
+        // Fall through
       }
     }
-    // Generate fresh research-backed timetable
-    const generated = generateDailyTimetable(date, this.getSettings());
+    const settings = this.getSettings();
+    // Keep timetable empty until a plan is selected!
+    if (!settings.activePlan) {
+      return [];
+    }
+    // Generate plan-specific timetable (food intake adapted to the active plan)
+    const generated = generateDailyTimetable(date, settings);
     localStorage.setItem(key, JSON.stringify(generated));
     return generated;
+  }
+
+  public clearAllDailySchedules(): void {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(`${KEYS.DAILY_SCHEDULE}_`)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => {
+      localStorage.removeItem(k);
+      if (firebaseDb && this.activeUid) {
+        const date = k.replace(`${KEYS.DAILY_SCHEDULE}_`, '');
+        deleteDoc(doc(firebaseDb, 'users', this.activeUid, 'DailySchedule', date)).catch(() => {});
+      }
+    });
   }
 
   public saveDailySchedule(date: string, items: DailyScheduleItem[]): void {

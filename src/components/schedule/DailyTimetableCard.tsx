@@ -246,7 +246,41 @@ export const DailyTimetableCard: React.FC<Props> = ({ onOpenPlanConfig }) => {
 
       {/* Timeline Stream */}
       <div className="space-y-3 pt-1">
-        {filteredItems.length === 0 && activeFilter === 'missed' && (
+        {dailySchedule.length === 0 && (
+          <div className="p-8 rounded-2xl bg-charcoal-900/70 border border-dashed border-slate-700/70 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-charcoal-850 border border-charcoal-750 flex items-center justify-center mx-auto">
+              <Clock className="w-6 h-6 text-cyan-400" />
+            </div>
+            <div className="space-y-1">
+              <h4 className="text-sm font-bold text-white">Your Timetable Is Empty</h4>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                Select a fitness plan to automatically fill your daily food intake & schedule based
+                on your goal — or add your own custom tasks.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <Link
+                to="/plans"
+                className="px-4 py-2 rounded-xl btn-primary text-xs flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Choose a Plan</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingItem(null);
+                  setModalOpen(true);
+                }}
+                className="px-4 py-2 rounded-xl btn-ghost-glass text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Add Custom Task</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {dailySchedule.length > 0 && filteredItems.length === 0 && activeFilter === 'missed' && (
           <div className="p-6 rounded-xl bg-emerald-950/20 border border-emerald-800/40 text-center space-y-1">
             <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
             <div className="text-sm font-bold text-white">Nothing missed!</div>

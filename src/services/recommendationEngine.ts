@@ -1215,5 +1215,288 @@ export function generateDailyTimetable(
     );
   }
 
-  return schedule;
+  // Adapt all food/snack entries to the selected plan goal, diet preference, and calorie/protein targets
+  const diet = settings.dietPreference || 'vegetarian';
+  const isVegan = diet === 'vegan';
+  const isNonVeg = diet === 'non_vegetarian';
+
+  const MEAL_PLANS_BY_GOAL: Record<
+    FitnessGoal,
+    {
+      breakfast: { title: string; desc: string };
+      lunch: { title: string; desc: string };
+      dinner: { title: string; desc: string };
+      pre: { title: string; desc: string };
+      snack: { title: string; desc: string };
+      night: { title: string; desc: string };
+    }
+  > = {
+    bulking: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Power Breakfast: Oats, Eggs, Banana & Peanut Butter'
+          : isVegan
+          ? 'Power Breakfast: Oats, Soy Milk, Banana & Peanut Butter'
+          : 'Power Breakfast: Oats, Full-Cream Milk, Banana & Peanut Butter',
+        desc: 'Calorie-dense muscle-building bowl with complex carbs, healthy fats, and quality protein for steady surplus.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Surplus Lunch: Chicken / Rice, Dal & Mixed Veg'
+          : isVegan
+          ? 'Surplus Lunch: Rice, Dal, Tofu Curry & Peanuts'
+          : 'Surplus Lunch: Rice, Dal, Paneer / Sabzi & Curd',
+        desc: 'Hearty midday surplus meal to fuel strength gains and recovery.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Bulking Dinner: Chicken Curry / Eggs & 3 Rotis'
+          : isVegan
+          ? 'Bulking Dinner: Soya Chunks Masala & 3 Rotis'
+          : 'Bulking Dinner: Paneer Bhurji / Soya Curry & 3 Rotis',
+        desc: 'High-protein, carb-supported dinner to maximize overnight muscle building.',
+      },
+      pre: {
+        title: 'Pre-Workout Fuel: 2 Bananas & Handful of Peanuts',
+        desc: 'Fast + sustained energy to push heavier reps during your bulking session.',
+      },
+      snack: {
+        title: 'Mass Snack: Roasted Chana, Dates & Mixed Nuts',
+        desc: 'Easy extra calories and micronutrients between main meals.',
+      },
+      night: {
+        title: isVegan
+          ? 'Bedtime Fuel: Warm Soy Milk with Almonds'
+          : 'Bedtime Fuel: Warm Milk with Dry Fruits & Peanut Butter',
+        desc: 'Slow-digesting overnight protein and extra clean calories.',
+      },
+    },
+    fat_loss: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Lean Breakfast: 2 Boiled Eggs & Oats Chilla'
+          : isVegan
+          ? 'Lean Breakfast: Moong Dal Chilla & Green Chutney'
+          : 'Lean Breakfast: Besan / Moong Chilla with Curd',
+        desc: 'High-protein, lower-calorie start designed for strong satiety and fat loss.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Light Lunch: Grilled Chicken Salad & 1–2 Rotis'
+          : isVegan
+          ? 'Light Lunch: Sprouted Moong Bowl, Dal & 1–2 Rotis'
+          : 'Light Lunch: Dal, Sabzi, Curd & 1–2 Rotis',
+        desc: 'Controlled portions rich in fiber and protein to protect lean muscle in a deficit.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Lean Dinner: Egg White / Chicken Stir-Fry & Salad'
+          : isVegan
+          ? 'Lean Dinner: Tofu Bhurji & Sautéed Veggies'
+          : 'Lean Dinner: Soya Chunks / Low-Fat Paneer & Veggies',
+        desc: 'Light high-protein evening meal keeping calories disciplined before sleep.',
+      },
+      pre: {
+        title: 'Pre-Workout: 1 Banana or Black Coffee / Green Tea',
+        desc: 'Minimal-calorie alertness and energy boost before training.',
+      },
+      snack: {
+        title: 'Satiety Snack: Roasted Makhana & Cucumber Salad',
+        desc: 'Crunchy, low-calorie, high-volume snack to curb cravings.',
+      },
+      night: {
+        title: 'Evening Recovery: Warm Herbal Tea / Buttermilk',
+        desc: 'Hydrating zero/low-calorie wind-down option if hungry at night.',
+      },
+    },
+    six_pack: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Abs Plan Breakfast: Eggs, Oats & Fruit'
+          : isVegan
+          ? 'Abs Plan Breakfast: Oats, Soy Milk & Chia Seeds'
+          : 'Abs Plan Breakfast: Oats, Milk, Banana & Peanuts',
+        desc: 'Clean protein + steady energy to build core & full-body lean definition.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Defined Lunch: Chicken / Dal, Rice & Salad'
+          : isVegan
+          ? 'Defined Lunch: Rice, Dal, Tofu & Fresh Salad'
+          : 'Defined Lunch: Rice, Dal, Sabzi & Fresh Curd',
+        desc: 'Balanced macros supporting lean abs without energy crashes.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Abs Dinner: Lean Chicken / Eggs & 2 Rotis'
+          : isVegan
+          ? 'Abs Dinner: Soya Chunks Curry & 2 Rotis'
+          : 'Abs Dinner: Paneer / Soya Curry & 2 Rotis',
+        desc: 'Protein-first post-training meal for muscle recovery and crisp definition.',
+      },
+      pre: {
+        title: 'Pre-Workout: 1 Banana & Water',
+        desc: 'Simple carbohydrates to power core & resistance sessions.',
+      },
+      snack: {
+        title: 'Mid-Day Snack: Roasted Chana & Seasonal Fruit',
+        desc: 'Steady amino acid and fiber supply between meals.',
+      },
+      night: {
+        title: isVegan
+          ? 'Light Night Drink: Warm Turmeric Soy Milk'
+          : 'Light Night Drink: Warm Turmeric Milk / Curd',
+        desc: 'Anti-inflammatory recovery drink to help hit your daily protein goal.',
+      },
+    },
+    strength: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Strength Breakfast: Oats, Eggs & Nuts'
+          : isVegan
+          ? 'Strength Breakfast: Oats, Soy Milk & Flaxseeds'
+          : 'Strength Breakfast: Oats, Milk, Peanuts & Seeds',
+        desc: 'Performance fuel built to support progressive overload.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Strength Lunch: Rice, Rajma / Chicken & Veg'
+          : isVegan
+          ? 'Strength Lunch: Rice, Rajma, Tofu & Veg'
+          : 'Strength Lunch: Rice, Rajma / Chana, Curd & Veg',
+        desc: 'Glycogen-replenishing complex carbs and strong protein base.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Strength Dinner: Chicken / Fish Curry & 2–3 Rotis'
+          : isVegan
+          ? 'Strength Dinner: Soya Chunks, Dal & 2–3 Rotis'
+          : 'Strength Dinner: Paneer / Soya Chunks & 2–3 Rotis',
+        desc: 'Heavy repair meal targeting muscle fibers trained today.',
+      },
+      pre: {
+        title: 'Pre-Workout Carb Load: Banana & Honey / Dates',
+        desc: 'Quick glycogen top-up 30 mins before strength training.',
+      },
+      snack: {
+        title: 'Strength Snack: Peanut Butter Toast / Roasted Chana',
+        desc: 'Sustained energy and protein between lifts and meals.',
+      },
+      night: {
+        title: isVegan
+          ? 'Recovery Snack: Soy Milk & Walnuts'
+          : 'Recovery Snack: Warm Milk / Curd & Almonds',
+        desc: 'Overnight amino acids for maximum strength adaptation.',
+      },
+    },
+    beginner: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Simple Breakfast: 2 Eggs, Toast & Fruit'
+          : isVegan
+          ? 'Simple Breakfast: Poha / Oats with Peanuts'
+          : 'Simple Breakfast: Oats / Poha with Milk & Banana',
+        desc: 'Easy, affordable breakfast habit to build daily consistency.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Balanced Lunch: Rice, Dal, Eggs / Chicken & Salad'
+          : isVegan
+          ? 'Balanced Lunch: Rice, Dal & Mixed Sabzi'
+          : 'Balanced Lunch: Rice, Dal, Sabzi & Curd',
+        desc: 'Simple home-cooked meal covering carbs, protein, and micronutrients.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Simple Dinner: Eggs / Chicken & 2 Rotis'
+          : isVegan
+          ? 'Simple Dinner: Soya / Dal Curry & 2 Rotis'
+          : 'Simple Dinner: Dal / Soya Curry & 2 Rotis',
+        desc: 'Light, easy-to-digest protein dinner for steady progress.',
+      },
+      pre: {
+        title: 'Pre-Workout: 1 Banana & Glass of Water',
+        desc: 'Light easy energy before beginner home workouts.',
+      },
+      snack: {
+        title: 'Healthy Snack: Roasted Chana or Fruit',
+        desc: 'Simple low-budget protein and fiber snack.',
+      },
+      night: {
+        title: isVegan ? 'Night Hydration: Warm Water / Herbal Tea' : 'Optional: Cup of Warm Milk',
+        desc: 'Gentle evening habit before sleeping on time.',
+      },
+    },
+    general_fitness: {
+      breakfast: {
+        title: isNonVeg
+          ? 'Balanced Breakfast: Eggs, Oats & Berries/Banana'
+          : isVegan
+          ? 'Balanced Breakfast: Oats, Soy Milk & Fruit'
+          : 'Balanced Breakfast: Oats, Milk, Fruit & Nuts',
+        desc: 'Wholesome morning fuel for sustained daily energy.',
+      },
+      lunch: {
+        title: isNonVeg
+          ? 'Wholesome Lunch: Rice, Dal, Chicken/Veg & Salad'
+          : isVegan
+          ? 'Wholesome Lunch: Rice, Dal, Tofu & Salad'
+          : 'Wholesome Lunch: Rice, Dal, Sabzi & Curd',
+        desc: 'Balanced macronutrients for steady afternoon focus and stamina.',
+      },
+      dinner: {
+        title: isNonVeg
+          ? 'Balanced Dinner: Grilled Chicken/Eggs & 2 Rotis'
+          : isVegan
+          ? 'Balanced Dinner: Tofu / Soya Curry & 2 Rotis'
+          : 'Balanced Dinner: Paneer / Dal Curry & 2 Rotis',
+        desc: 'Nutrient-dense dinner supporting health and overnight recovery.',
+      },
+      pre: {
+        title: 'Pre-Activity: Seasonal Fruit & Water',
+        desc: 'Light hydration and natural sugar boost.',
+      },
+      snack: {
+        title: 'Afternoon Snack: Sprouts / Roasted Chana & Nuts',
+        desc: 'Sustains energy and avoids junk food cravings.',
+      },
+      night: {
+        title: isVegan ? 'Wind-Down: Herbal Tea' : 'Wind-Down: Warm Milk or Curd',
+        desc: 'Calming evening option to complete nutrition goals.',
+      },
+    },
+  };
+
+  const planMeals = MEAL_PLANS_BY_GOAL[goal] || MEAL_PLANS_BY_GOAL.six_pack;
+  const foodItems = schedule.filter((i) => i.category === 'meal' || i.category === 'snack');
+  const rawCalSum = foodItems.reduce((sum, i) => sum + (i.calories || 0), 0);
+  const rawProtSum = foodItems.reduce((sum, i) => sum + (i.protein || 0), 0);
+  const calScale = rawCalSum > 0 ? settings.calorieTarget / rawCalSum : 1;
+  const protScale = rawProtSum > 0 ? settings.proteinTarget / rawProtSum : 1;
+
+  return schedule.map((item) => {
+    if (item.category !== 'meal' && item.category !== 'snack') {
+      return item;
+    }
+
+    const idLower = item.id.toLowerCase();
+    let replacement: { title: string; desc: string } | null = null;
+    if (idLower.includes('breakfast')) replacement = planMeals.breakfast;
+    else if (idLower.includes('lunch')) replacement = planMeals.lunch;
+    else if (idLower.includes('dinner')) replacement = planMeals.dinner;
+    else if (idLower.includes('preworkout')) replacement = planMeals.pre;
+    else if (idLower.includes('night')) replacement = planMeals.night;
+    else if (idLower.includes('snack')) replacement = planMeals.snack;
+
+    const scaledCalories = item.calories ? Math.round((item.calories * calScale) / 5) * 5 : undefined;
+    const scaledProtein = item.protein ? Math.round(item.protein * protScale * 2) / 2 : undefined;
+
+    return {
+      ...item,
+      title: replacement ? replacement.title : item.title,
+      description: replacement ? replacement.desc : item.description,
+      calories: scaledCalories,
+      protein: scaledProtein,
+    };
+  });
 }
