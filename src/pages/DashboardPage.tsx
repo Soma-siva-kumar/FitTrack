@@ -97,7 +97,7 @@ export const DashboardPage: React.FC = () => {
           <span className="font-semibold text-slate-300">Sustainable Fitness Philosophy:</span>
           <p className="leading-relaxed">
             Targets (2,000–2,200 kcal, 70–85g protein) are provisional guidelines designed for beginner lean muscle gain at 50 kg baseline.
-            Progress is driven by progressive resistance overload, sufficient protein distribution across meals, 8 hours of sleep, and consistency over the 82 days. Abdominal visibility is an outcome of overall body composition and strength, not extreme crash dieting.
+            Progress is driven by progressive resistance overload, sufficient protein distribution across meals, 8 hours of sleep, and consistency over your selected plan. Abdominal visibility is an outcome of overall body composition and strength, not extreme crash dieting.
           </p>
         </div>
       </div>

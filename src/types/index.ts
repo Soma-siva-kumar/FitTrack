@@ -232,6 +232,32 @@ export interface UserSettings {
   dislikedFoods?: string;
   regionalCuisine?: string;
   trainingDaysPerWeek?: number;
+  activePlan?: ActivePlan | null;
+}
+
+export interface PlanTemplate {
+  id: string;
+  name: string;
+  description: string;
+  durationDays: number;
+  goal: FitnessGoal;
+  workoutsPerWeek: number;
+  level: ExperienceLevel;
+  highlights: string[];
+  accent: 'emerald' | 'cyan' | 'amber' | 'purple' | 'rose' | 'blue';
+}
+
+export interface ActivePlan {
+  id: string;
+  name: string;
+  description: string;
+  durationDays: number;
+  goal: FitnessGoal;
+  workoutsPerWeek: number;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  status: 'active';
+  startedAt: string; // ISO timestamp
 }
 
 export interface CloudStatus {

@@ -1,7 +1,8 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
+  Target,
   Clock,
   CheckCircle2,
   Utensils,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
+import { getActivePlanProgress } from '../../services/planCatalog';
 
 interface Props {
   isOpen: boolean;
@@ -26,6 +28,7 @@ interface Props {
 
 const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/plans', label: 'Plans', icon: Target },
   { path: '/schedule', label: 'Daily Timetable', icon: Clock },
   { path: '/checkin', label: 'Daily Check-in', icon: CheckCircle2 },
   { path: '/food', label: 'Food Tracker', icon: Utensils },
@@ -38,8 +41,10 @@ const navItems = [
 ];
 
 export const Sidebar: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { stats, settings, showToast } = useFitness();
+  const { stats, settings, selectedDate, showToast } = useFitness();
   const { user, preferences, openAuthModal, signOut } = useAuth();
+  const activePlan = settings.activePlan ?? null;
+  const planProgress = getActivePlanProgress(activePlan, selectedDate);
 
   const handleLogout = async () => {
     await signOut();
@@ -99,27 +104,48 @@ export const Sidebar: React.FC<Props> = ({ isOpen, onClose }) => {
             })}
           </nav>
 
-          {/* Mini Challenge Progress widget in sidebar */}
+          {/* Mini Active Plan widget in sidebar */}
           <div className="mt-6 p-3 rounded-xl bg-charcoal-850 border border-charcoal-800">
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="text-slate-400 flex items-center gap-1.5 font-medium">
-                <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                Challenge Day
-              </span>
-              <span className="text-emerald-400 font-bold">
-                {stats.currentDay} / 82
-              </span>
-            </div>
-            <div className="w-full bg-charcoal-800 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-emerald-500 to-green-400 h-full rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, (stats.currentDay / 82) * 100)}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
-              <span>{stats.daysCompleted} logged</span>
-              <span>{stats.daysRemaining} remaining</span>
-            </div>
+            {activePlan && planProgress ? (
+              <>
+                <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
+                  <span className="text-slate-300 flex items-center gap-1.5 font-semibold truncate">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                    <span className="truncate">{activePlan.name}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] mb-1.5">
+                  <span className="text-slate-400">Ongoing</span>
+                  <span className="text-emerald-400 font-bold">
+                    Day {planProgress.dayNumber} / {planProgress.totalDays}
+                  </span>
+                </div>
+                <div className="w-full bg-charcoal-800 h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-emerald-500 to-green-400 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${planProgress.percent}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
+                  <span>{stats.daysCompleted} logged</span>
+                  <span>{planProgress.daysRemaining} left</span>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2 text-center">
+                <div className="text-xs font-semibold text-slate-300">No Ongoing Plan</div>
+                <p className="text-[10px] text-slate-400">
+                  Pick a fitness plan to track your progress.
+                </p>
+                <Link
+                  to="/plans"
+                  onClick={onClose}
+                  className="block w-full py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-700/60 text-emerald-300 text-xs font-bold transition"
+                >
+                  Choose a Plan
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -170,12 +196,18 @@ export const Sidebar: React.FC<Props> = ({ isOpen, onClose }) => {
           )}
 
           <div className="text-xs text-slate-400 flex items-center justify-between">
-            <div>
-              <div className="font-semibold text-slate-300">82-Day Six-Pack</div>
-              <div className="text-[10px] text-slate-400">Oct 11 – Dec 31, 2026</div>
+            <div className="min-w-0">
+              <div className="font-semibold text-slate-300 truncate">
+                {activePlan ? activePlan.name : 'FitTrack'}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {activePlan
+                  ? `${activePlan.startDate} – ${activePlan.endDate}`
+                  : 'No active plan'}
+              </div>
             </div>
-            <span className="text-xs px-2 py-0.5 rounded bg-charcoal-800 text-emerald-400 font-bold">
-              v1.0
+            <span className="text-xs px-2 py-0.5 rounded bg-charcoal-800 text-emerald-400 font-bold flex-shrink-0">
+              v1.1
             </span>
           </div>
         </div>

@@ -16,8 +16,10 @@ import {
   FitnessGoal,
   NotificationResponseEntry,
   NotificationResponseStatus,
+  PlanTemplate,
 } from '../types';
 import { storageService } from '../services/storageService';
+import { buildActivePlan } from '../services/planCatalog';
 import { exportFullExcelWorkbook } from '../services/excelExportService';
 import {
   CHALLENGE_START_DATE,
@@ -93,6 +95,8 @@ interface FitnessContextType {
   responseModalRequest: ResponseModalRequest | null;
   openResponseModal: (req: ResponseModalRequest) => void;
   closeResponseModal: () => void;
+  startPlan: (template: PlanTemplate, startDate?: string) => Promise<boolean>;
+  stopActivePlan: () => Promise<boolean>;
   regeneratePlanForGoal: (goal: FitnessGoal, options?: Partial<UserSettings>) => Promise<boolean>;
   stats: ChallengeStats;
   cloudStatus: CloudStatus;
@@ -108,14 +112,8 @@ interface FitnessContextType {
 const FitnessContext = createContext<FitnessContextType | undefined>(undefined);
 
 export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Determine initial date: if today's date in IST is before Oct 11, 2026, start at Day 1 (2026-10-11)
-  const initialDate = useMemo(() => {
-    const today = getCurrentISTDate();
-    if (today < CHALLENGE_START_DATE) {
-      return CHALLENGE_START_DATE;
-    }
-    return today;
-  }, []);
+  // Default to today's actual IST date (no longer locked to the stopped 82-day window)
+  const initialDate = useMemo(() => getCurrentISTDate(), []);
 
   const [selectedDate, setSelectedDateState] = useState<string>(initialDate);
   const [settings, setSettings] = useState<UserSettings>(storageService.getSettings());
@@ -177,12 +175,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [selectedDate]);
 
   const setSelectedDate = useCallback((date: string) => {
-    // If setting outside challenge is restricted
-    if (!settings.allowOutsideChallengeDates && !isWithinChallenge(date)) {
-      showToast('Date is outside the 82-day challenge window (Oct 11 - Dec 31, 2026).', 'info');
-    }
     setSelectedDateState(date);
-  }, [settings.allowOutsideChallengeDates, showToast]);
+  }, []);
 
   // Current day's specific records
   const currentDailyProgress = useMemo(() => {
@@ -841,6 +835,66 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setDailySchedule(updated);
   }, [selectedDate]);
 
+  const startPlan = useCallback(
+    async (template: PlanTemplate, startDate?: string): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        const activePlan = buildActivePlan(template, startDate || getCurrentISTDate());
+        const nextSettings: UserSettings = {
+          ...settings,
+          activePlan,
+          fitnessGoal: template.goal,
+          goal: template.name,
+          trainingDaysPerWeek: template.workoutsPerWeek,
+          workoutFrequencyPerWeek: template.workoutsPerWeek,
+          allowOutsideChallengeDates: true,
+        };
+        const res = await storageService.saveSettings(nextSettings);
+        if (res.success) {
+          setSettings(nextSettings);
+          await storageService.regeneratePlanForGoal(template.goal, {
+            activePlan,
+            goal: template.name,
+            trainingDaysPerWeek: template.workoutsPerWeek,
+            workoutFrequencyPerWeek: template.workoutsPerWeek,
+            allowOutsideChallengeDates: true,
+          });
+          await refreshAllData();
+          setDailySchedule(storageService.getDailySchedule(selectedDate));
+          showToast(`Started "${template.name}" (${template.durationDays} days)!`, 'success');
+          return true;
+        }
+        showToast(res.error || 'Could not start plan.', 'error');
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshAllData, selectedDate, settings, showToast]
+  );
+
+  const stopActivePlan = useCallback(async (): Promise<boolean> => {
+    setIsSaving(true);
+    try {
+      const previousName = settings.activePlan?.name || 'Active plan';
+      const nextSettings: UserSettings = {
+        ...settings,
+        activePlan: null,
+        allowOutsideChallengeDates: true,
+      };
+      const res = await storageService.saveSettings(nextSettings);
+      if (res.success) {
+        setSettings(nextSettings);
+        showToast(`Stopped "${previousName}". You can pick a new plan anytime in Plans.`, 'info');
+        return true;
+      }
+      showToast(res.error || 'Could not stop plan.', 'error');
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [settings, showToast]);
+
   const regeneratePlanForGoal = useCallback(
     async (goal: FitnessGoal, options: Partial<UserSettings> = {}): Promise<boolean> => {
       setIsSaving(true);
@@ -904,6 +958,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     responseModalRequest,
     openResponseModal,
     closeResponseModal,
+    startPlan,
+    stopActivePlan,
     regeneratePlanForGoal,
     stats,
     cloudStatus,

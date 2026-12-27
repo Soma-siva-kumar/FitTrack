@@ -19,8 +19,9 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   waterTargetLiters: 2.0,
   sleepTargetHours: 8.0,
   workoutFrequencyPerWeek: 3,
-  allowOutsideChallengeDates: false,
+  allowOutsideChallengeDates: true,
   storageMode: 'auto',
+  activePlan: null,
 
   // Enhanced Research-Based Attributes
   fitnessGoal: 'six_pack',

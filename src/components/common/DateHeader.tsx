@@ -1,20 +1,19 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useFitness } from '../../context/FitnessContext';
+import { getActivePlanProgress } from '../../services/planCatalog';
 import {
   addDays,
   formatDisplayDate,
-  getChallengeDayNumber,
   getCurrentISTDate,
   isFutureDate,
-  isWithinChallenge,
-  TOTAL_CHALLENGE_DAYS,
 } from '../../utils/dateUtils';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, RotateCcw } from 'lucide-react';
 
 export const DateHeader: React.FC = () => {
-  const { selectedDate, setSelectedDate } = useFitness();
-  const dayNumber = getChallengeDayNumber(selectedDate);
-  const withinChallenge = isWithinChallenge(selectedDate);
+  const { selectedDate, setSelectedDate, settings } = useFitness();
+  const activePlan = settings.activePlan ?? null;
+  const planProgress = getActivePlanProgress(activePlan, selectedDate);
   const isFuture = isFutureDate(selectedDate);
   const today = getCurrentISTDate();
 
@@ -27,7 +26,7 @@ export const DateHeader: React.FC = () => {
   };
 
   const handleResetToday = () => {
-    setSelectedDate(today < '2026-10-11' ? '2026-10-11' : today);
+    setSelectedDate(today);
   };
 
   return (
@@ -45,24 +44,35 @@ export const DateHeader: React.FC = () => {
 
           <div className="flex items-center gap-2.5">
             <div className="flex flex-col">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-base sm:text-lg font-bold text-white tracking-tight">
                   {formatDisplayDate(selectedDate)}
                 </span>
-                {withinChallenge ? (
-                  <span className="px-2 py-0.5 text-xs font-semibold rounded bg-emerald-950 text-emerald-400 border border-emerald-800/80">
-                    Day {dayNumber} / {TOTAL_CHALLENGE_DAYS}
-                  </span>
+                {activePlan && planProgress?.isWithinPlan ? (
+                  <Link
+                    to="/plans"
+                    className="px-2 py-0.5 text-xs font-semibold rounded bg-emerald-950 text-emerald-400 border border-emerald-800/80 hover:border-emerald-600 transition"
+                    title={activePlan.name}
+                  >
+                    Day {planProgress.dayNumber} / {planProgress.totalDays}
+                  </Link>
                 ) : (
-                  <span className="px-2 py-0.5 text-xs font-semibold rounded bg-amber-950 text-amber-400 border border-amber-800">
-                    Outside Challenge
-                  </span>
+                  <Link
+                    to="/plans"
+                    className="px-2 py-0.5 text-xs font-semibold rounded bg-charcoal-850 text-slate-300 border border-charcoal-750 hover:border-emerald-700/60 hover:text-emerald-300 transition"
+                  >
+                    {activePlan ? activePlan.name : 'No Active Plan'}
+                  </Link>
                 )}
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 {isFuture && <span className="text-cyan-400 font-medium">Planned Schedule</span>}
-                {selectedDate === '2026-10-11' && <span className="text-emerald-400 font-medium">Kickoff Day</span>}
-                {selectedDate === today && <span className="text-emerald-300 font-medium">• Current Day</span>}
+                {selectedDate === activePlan?.startDate && (
+                  <span className="text-emerald-400 font-medium">Plan Start Day</span>
+                )}
+                {selectedDate === today && (
+                  <span className="text-emerald-300 font-medium">Current Day</span>
+                )}
               </div>
             </div>
           </div>
@@ -82,7 +92,7 @@ export const DateHeader: React.FC = () => {
             <button
               onClick={handleResetToday}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-slate-300 hover:text-emerald-400 border border-charcoal-800 transition"
-              title="Return to today / Day 1"
+              title="Return to today"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Today</span>
