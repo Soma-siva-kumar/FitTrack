@@ -45,67 +45,82 @@ interface BottleSvgProps {
 
 const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix }) => {
   const clamped = Math.max(0, Math.min(100, percent));
-  // Gym boy silhouette spans y=14 (top of head) down to y=152 (feet) -> 138px fill range
+  // Bodybuilder silhouette spans y=14 (crown of head) down to y=208 (feet) -> 194px fill range
   const bodyTop = 14;
-  const bodyBottom = 152;
+  const bodyBottom = 208;
   const maxLiquidHeight = bodyBottom - bodyTop;
   const liquidTopY = bodyBottom - (clamped / 100) * maxLiquidHeight;
-  const clipId = `gymboy-clip-${uidSuffix}`;
+  const clipId = `bodybuilder-clip-${uidSuffix}`;
   const gradId = `water-grad-${uidSuffix}`;
 
-  const w = size === 'lg' ? 124 : 62;
-  const h = size === 'lg' ? 168 : 84;
+  const w = size === 'lg' ? 186 : 96;
+  const h = size === 'lg' ? 228 : 118;
 
-  // Muscular double-bicep flexing Gym Boy silhouette (centered at x=60)
-  const gymBoyPath = [
-    // Head
-    'M60 12 C68 12 73 18 73 26 C73 33 69 38 65 40',
-    // Right neck & trap to flexed right shoulder
-    'L67 44 L81 47 C89 45 96 48 99 55',
-    // Right bicep curve up to raised forearm & fist
-    'C104 49 109 39 109 30 C109 24 103 21 98 24 C94 26 94 31 96 34',
-    'C95 39 92 43 89 44',
-    // Inner right forearm down to armpit/lats
-    'L88 46 C91 49 91 56 87 60 L92 63 C85 69 78 73 74 79',
-    // Right lats tapering into waist & athletic shorts/legs
-    'L72 95 L79 116 L77 148 C77 152 67 152 66 148 L63 116 L60 107',
+  // Classic Front Double-Bicep Bodybuilder Silhouette (centered at x=90, viewBox 180x220)
+  const bodybuilderPath = [
+    // Head crown → right cheek → strong jawline
+    'M90 14 C101 14 107 22 107 32 C107 40 103 47 98 50',
+    // Thick neck & sloped trapezius muscle
+    'L100 56 C106 58 113 60 119 63',
+    // Right rounded deltoid cap → triceps sweep to elbow
+    'C129 61 139 65 144 73 L152 67',
+    // Right forearm flexing straight up into clenched fist
+    'C159 59 164 47 163 36 C163 29 157 25 151 27 C146 29 144 34 146 39',
+    'C144 46 141 51 137 54',
+    // Inner right forearm down → dramatic peaked bicep mound → armpit
+    'C134 49 128 48 122 54 C118 57 115 61 112 63',
+    'C116 69 120 77 120 84',
+    // Right wide flaring latissimus dorsi tapering sharply into tight waist
+    'C124 85 123 94 118 102 C113 111 109 119 107 126',
+    // Right hip & athletic shorts flare → outer quad sweep
+    'L114 139 C120 152 121 168 115 180 L117 196 C117 204 111 208 103 208',
+    'C98 208 96 205 97 200 L99 182 C96 172 95 160 93 152 L90 144',
     // Mirror left leg & shorts
-    'L57 116 L54 148 C53 152 43 152 43 148 L41 116 L48 95',
-    // Left waist & lats up to armpit
-    'L46 79 C42 73 35 69 28 63 L33 60 C29 56 29 49 32 46 L31 44',
-    // Left flexed forearm & fist
-    'C28 43 25 39 24 34 C26 31 26 26 22 24 C17 21 11 24 11 30',
-    'C11 39 16 49 21 55 C24 48 31 45 39 47 L53 44 L55 40',
-    // Left side of head back to top
-    'C51 38 47 33 47 26 C47 18 52 12 60 12 Z',
+    'L87 152 C85 160 84 172 81 182 L83 200 C84 205 82 208 77 208',
+    'C69 208 63 204 63 196 L65 180 C59 168 60 152 66 139 L73 126',
+    // Left tight waist flaring out to wide latissimus dorsi
+    'C71 119 67 111 62 102 C57 94 56 85 60 84',
+    // Left armpit → dramatic peaked bicep → raised forearm & fist
+    'C60 77 64 69 68 63 C65 61 62 57 58 54 C52 48 46 49 43 54',
+    'C39 51 36 46 34 39 C36 34 34 29 29 27 C23 25 17 29 17 36',
+    'C16 47 21 59 28 67 L36 73 C41 65 51 61 61 63',
+    // Left trapezius → thick neck → jaw → crown
+    'C67 60 74 58 80 56 L82 50 C77 47 73 40 73 32 C73 22 79 14 90 14 Z',
   ].join(' ');
 
   return (
     <svg
       width={w}
       height={h}
-      viewBox="0 0 120 162"
+      viewBox="0 0 180 220"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="drop-shadow-[0_10px_24px_rgba(6,182,212,0.5)]"
+      className="drop-shadow-[0_12px_28px_rgba(6,182,212,0.5)]"
     >
       <defs>
         <clipPath id={clipId}>
-          <path d={gymBoyPath} />
+          <path d={bodybuilderPath} />
         </clipPath>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.96" />
           <stop offset="45%" stopColor="#06b6d4" stopOpacity="0.96" />
           <stop offset="100%" stopColor="#0284c7" stopOpacity="0.98" />
         </linearGradient>
+        <radialGradient id={`aura-${uidSuffix}`} cx="50%" cy="48%" r="48%">
+          <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
-      {/* Outer translucent Gym Boy body shell */}
+      {/* Subtle energy aura behind bodybuilder */}
+      <ellipse cx="90" cy="112" rx="76" ry="90" fill={`url(#aura-${uidSuffix})`} />
+
+      {/* Outer translucent bodybuilder shell */}
       <path
-        d={gymBoyPath}
-        fill="rgba(15, 23, 42, 0.78)"
-        stroke="rgba(125, 211, 252, 0.85)"
-        strokeWidth="2.4"
+        d={bodybuilderPath}
+        fill="rgba(12, 18, 28, 0.82)"
+        stroke="rgba(103, 232, 249, 0.9)"
+        strokeWidth="2.8"
         strokeLinejoin="round"
       />
 
@@ -120,33 +135,33 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix
           {/* Back wave */}
           <g className="animate-wave-slow">
             <path
-              d="M0 3 Q30 -6 60 3 T120 3 T180 3 T240 3 V165 H0 Z"
+              d="M0 4 Q45 -8 90 4 T180 4 T270 4 T360 4 V225 H0 Z"
               fill="rgba(34, 211, 238, 0.45)"
             />
           </g>
           {/* Front wave */}
           <g className="animate-wave-fast">
             <path
-              d="M0 6 Q30 13 60 6 T120 6 T180 6 T240 6 V165 H0 Z"
+              d="M0 7 Q45 16 90 7 T180 7 T270 7 T360 7 V225 H0 Z"
               fill={`url(#${gradId})`}
             />
           </g>
           {/* Rising bubbles inside liquid */}
-          {clamped > 6 && (
+          {clamped > 5 && (
             <>
-              <circle cx="48" cy="36" r="2.6" fill="rgba(224,242,254,0.85)" className="animate-bubble" />
+              <circle cx="72" cy="40" r="3.2" fill="rgba(224,242,254,0.85)" className="animate-bubble" />
               <circle
-                cx="64"
-                cy="48"
-                r="2.1"
+                cx="98"
+                cy="58"
+                r="2.6"
                 fill="rgba(224,242,254,0.75)"
                 className="animate-bubble"
                 style={{ animationDelay: '0.8s' }}
               />
               <circle
-                cx="56"
-                cy="28"
-                r="1.9"
+                cx="86"
+                cy="32"
+                r="2.2"
                 fill="rgba(224,242,254,0.7)"
                 className="animate-bubble"
                 style={{ animationDelay: '1.6s' }}
@@ -155,33 +170,60 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix
           )}
         </g>
 
-        {/* Subtle chest/abs definition lines so the gym boy stays sharp even when full */}
+        {/* Sculpted Bodybuilder Anatomy Lines (crisp even when fully hydrated!) */}
+        {/* Sweatband / athletic hair line */}
+        <path d="M73 25 Q90 21 107 25" stroke="rgba(16,185,129,0.8)" strokeWidth="3" />
+        {/* Clavicle & Traps */}
+        <path d="M72 64 Q90 70 108 64" stroke="rgba(224,242,254,0.34)" strokeWidth="1.6" strokeLinecap="round" />
+        {/* Left & Right Pectoral Plates */}
         <path
-          d="M46 58 Q53 63 60 58 Q67 63 74 58"
-          stroke="rgba(224,242,254,0.32)"
-          strokeWidth="1.6"
+          d="M65 78 Q77 88 89 81 Q103 88 115 78"
+          stroke="rgba(224,242,254,0.5)"
+          strokeWidth="2.1"
           strokeLinecap="round"
         />
-        <line x1="60" y1="62" x2="60" y2="88" stroke="rgba(224,242,254,0.22)" strokeWidth="1.4" />
-        <line x1="52" y1="72" x2="68" y2="72" stroke="rgba(224,242,254,0.22)" strokeWidth="1.3" strokeLinecap="round" />
-        <line x1="53" y1="81" x2="67" y2="81" stroke="rgba(224,242,254,0.22)" strokeWidth="1.3" strokeLinecap="round" />
-        {/* Sporty headband accent */}
-        <line x1="47" y1="21" x2="73" y2="21" stroke="rgba(16,185,129,0.7)" strokeWidth="2.5" />
+        <line x1="90" y1="68" x2="90" y2="128" stroke="rgba(224,242,254,0.32)" strokeWidth="1.6" />
+        {/* 6-Pack Rectus Abdominis Grid */}
+        <path d="M78 96 Q90 99 102 96" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M79 106 Q90 109 101 106" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M80 116 Q90 119 100 116" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Obliques & V-Taper Iliac lines */}
+        <path d="M68 100 Q73 113 78 126" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M112 100 Q107 113 102 126" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
+        {/* Bicep separation curves */}
+        <path d="M40 58 Q48 64 56 61" stroke="rgba(224,242,254,0.34)" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M140 58 Q132 64 124 61" stroke="rgba(224,242,254,0.34)" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Shorts waistband */}
+        <path d="M69 130 Q90 135 111 130" stroke="rgba(16,185,129,0.55)" strokeWidth="2.4" strokeLinecap="round" />
+        {/* Quad teardrop definition lines */}
+        <path d="M74 152 Q78 164 76 176" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M106 152 Q102 164 104 176" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
       </g>
 
-      {/* Center percentage readout inside large hero gym boy */}
+      {/* Center percentage badge inside large hero bodybuilder */}
       {size === 'lg' && (
-        <text
-          x="60"
-          y="78"
-          textAnchor="middle"
-          fill="#ffffff"
-          fontSize="15"
-          fontWeight="900"
-          style={{ textShadow: '0 2px 6px rgba(0,0,0,0.75)' }}
-        >
-          {Math.round(clamped)}%
-        </text>
+        <g>
+          <rect
+            x="64"
+            y="95"
+            width="52"
+            height="24"
+            rx="12"
+            fill="rgba(8, 11, 16, 0.72)"
+            stroke="rgba(103, 232, 249, 0.6)"
+            strokeWidth="1.4"
+          />
+          <text
+            x="90"
+            y="112"
+            textAnchor="middle"
+            fill="#ffffff"
+            fontSize="14"
+            fontWeight="900"
+          >
+            {Math.round(clamped)}%
+          </text>
+        </g>
       )}
     </svg>
   );
@@ -225,10 +267,10 @@ export const FloatingWaterBottle: React.FC = () => {
     } catch {
       // ignore storage errors
     }
-    return {
-      x: Math.max(12, window.innerWidth - 120),
-      y: Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 200 : 150)),
-    };
+      return {
+        x: Math.max(12, window.innerWidth - 168),
+        y: Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 250 : 205)),
+      };
   });
   const [isDragging, setIsDragging] = useState(false);
   const dragStateRef = useRef<{
@@ -575,17 +617,17 @@ export const FloatingWaterBottle: React.FC = () => {
           </span>
         )}
         <div
-          className={`relative p-1.5 rounded-2xl bg-charcoal-900/75 backdrop-blur-lg border ${
+          className={`relative p-3 rounded-3xl bg-gradient-to-b from-charcoal-900/90 to-charcoal-950/95 backdrop-blur-xl border ${
             dueSlot
               ? 'border-cyan-400 shadow-glow-cyan'
-              : 'border-cyan-500/35 group-hover:border-cyan-400/80'
-          } ${isDragging ? 'shadow-glow-cyan' : 'animate-bottle-bob group-hover:scale-105'} transition-shadow pointer-events-none`}
+              : 'border-cyan-500/45 group-hover:border-cyan-300'
+          } ${isDragging ? 'shadow-glow-cyan' : 'animate-bottle-bob group-hover:scale-105'} transition-all pointer-events-none flex flex-col items-center gap-1`}
         >
           <WaterBottleGraphic percent={fillPercent} size="sm" uidSuffix="fab" />
+          <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[11px] font-mono font-extrabold text-cyan-200 whitespace-nowrap">
+            {consumedLiters}L / {config.dailyTargetLiters}L • {fillPercent}%
+          </span>
         </div>
-        <span className="mt-1 px-2 py-0.5 rounded-full bg-charcoal-950/90 border border-cyan-500/40 text-[10px] font-mono font-bold text-cyan-300 shadow pointer-events-none whitespace-nowrap">
-          {consumedLiters}L / {config.dailyTargetLiters}L • {fillPercent}%
-        </span>
       </button>
 
       {/* Mini Water Page / Modal */}
@@ -595,7 +637,7 @@ export const FloatingWaterBottle: React.FC = () => {
           onClick={() => setPanelOpen(false)}
         >
           <div
-            className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-cyan-500/40 shadow-2xl overflow-hidden animate-modal-in"
+            className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-cyan-500/45 shadow-2xl overflow-hidden animate-modal-in"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
