@@ -7,6 +7,10 @@ import { DateHeader } from './components/common/DateHeader';
 import { Toast } from './components/common/Toast';
 import { CloudSetupModal } from './components/settings/CloudSetupModal';
 import { PhoneAuthModal } from './components/auth/PhoneAuthModal';
+import {
+  RemindersPopupModal,
+  isRemindersDismissedToday,
+} from './components/common/RemindersPopupModal';
 import { useAuth } from './context/AuthContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { CheckinPage } from './pages/CheckinPage';
@@ -25,9 +29,23 @@ import { Bell, Flame, X } from 'lucide-react';
 export const App: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [remindersModalOpen, setRemindersModalOpen] = useState(false);
   const { isLoading, applyRemoteProfile, loadUserCloudData, clearUserCloudSession } = useFitness();
   const { user, authLoading, userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
   const lastLoadedUidRef = useRef<string | null>(null);
+  const hasAutoOpenedRemindersRef = useRef(false);
+
+  // Automatically pop up today's reminders once when opening the website
+  useEffect(() => {
+    if (isLoading || hasAutoOpenedRemindersRef.current) return;
+    hasAutoOpenedRemindersRef.current = true;
+    if (!isRemindersDismissedToday()) {
+      const timer = window.setTimeout(() => {
+        setRemindersModalOpen(true);
+      }, 450);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isLoading]);
 
   // Bridge Firebase Auth session -> per-user Firestore data storage
   useEffect(() => {
@@ -65,6 +83,7 @@ export const App: React.FC = () => {
       <Navbar
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         onOpenCloudModal={() => setCloudModalOpen(true)}
+        onOpenRemindersModal={() => setRemindersModalOpen(true)}
       />
 
       {/* Date Header Switcher */}
@@ -106,6 +125,12 @@ export const App: React.FC = () => {
 
       {/* Mobile Number OTP Login Modal */}
       <PhoneAuthModal />
+
+      {/* Daily Startup Reminders Pop-Up Box */}
+      <RemindersPopupModal
+        isOpen={remindersModalOpen}
+        onClose={() => setRemindersModalOpen(false)}
+      />
 
       {/* Foreground FCM Notification Banner */}
       {foregroundNotice && (

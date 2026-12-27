@@ -3,16 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { useFitness } from '../../context/FitnessContext';
 import { useAuth } from '../../context/AuthContext';
 import { CloudStatusBadge } from './CloudStatusBadge';
+import { useDailyReminders } from './RemindersPopupModal';
 import { Bell, BellOff, Flame, Download, LogOut, Menu, ShieldCheck, Smartphone } from 'lucide-react';
 
 interface Props {
   onToggleSidebar?: () => void;
   onOpenCloudModal?: () => void;
+  onOpenRemindersModal?: () => void;
 }
 
-export const Navbar: React.FC<Props> = ({ onToggleSidebar, onOpenCloudModal }) => {
+export const Navbar: React.FC<Props> = ({
+  onToggleSidebar,
+  onOpenCloudModal,
+  onOpenRemindersModal,
+}) => {
   const { stats, exportDataToExcel, showToast } = useFitness();
   const { user, openAuthModal, signOut, preferences } = useAuth();
+  const { pendingCount } = useDailyReminders();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -61,6 +68,24 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, onOpenCloudModal }) =
 
         {/* Cloud Status Badge */}
         <CloudStatusBadge onOpenSetup={onOpenCloudModal} />
+
+        {/* Reminders Pop-up Button with Pending Badge */}
+        {onOpenRemindersModal && (
+          <button
+            onClick={onOpenRemindersModal}
+            title="Open today's reminders pop-up"
+            aria-label="Open reminders"
+            className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-slate-200 hover:text-emerald-300 text-xs font-medium border border-charcoal-800 transition"
+          >
+            <Bell className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden lg:inline">Reminders</span>
+            {pendingCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-charcoal-950 text-[10px] font-extrabold flex items-center justify-center shadow">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Mobile OTP Auth, Notification Indicator & Logout */}
         <button
