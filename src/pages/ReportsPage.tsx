@@ -69,7 +69,9 @@ export const ReportsPage: React.FC = () => {
               <h2 className="text-xl font-bold text-white">Challenge Analytics & Reports</h2>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              82-Day Transformation Performance • Oct 11 – Dec 31, 2026
+              {settings.activePlan
+                ? `${settings.activePlan.name} • ${settings.activePlan.startDate} – ${settings.activePlan.endDate}`
+                : 'Performance & Progress Across All Logged Days'}
             </p>
           </div>
 

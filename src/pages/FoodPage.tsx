@@ -73,10 +73,13 @@ export const FoodPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <Utensils className="w-5 h-5 text-emerald-400" />
-              <h2 className="text-xl font-bold text-white">Daily Vegetarian Nutrition</h2>
+              <h2 className="text-xl font-bold text-white capitalize">
+                Daily {(settings.dietPreference || 'vegetarian').replace('_', '-')} Nutrition
+              </h2>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Logged food for {formatDisplayDate(selectedDate)} • High protein vegetarian protocol
+              Logged food for {formatDisplayDate(selectedDate)} • High protein{' '}
+              {(settings.dietPreference || 'vegetarian').replace('_', '-')} protocol
             </p>
           </div>
 

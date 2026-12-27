@@ -19,9 +19,8 @@ import { CheckinPage } from './pages/CheckinPage';
 import { FoodPage } from './pages/FoodPage';
 import { WorkoutPage } from './pages/WorkoutPage';
 import { AbsPage } from './pages/AbsPage';
-import { WeightTrackerPage } from './pages/WeightTrackerPage';
+import { WeightAndBodyPage } from './pages/WeightAndBodyPage';
 import { DailySchedulePage } from './pages/DailySchedulePage';
-import { MeasurementsPage } from './pages/MeasurementsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlansPage } from './pages/PlansPage';
@@ -159,8 +158,8 @@ export const App: React.FC = () => {
               <Route path="/food" element={<FoodPage />} />
               <Route path="/workouts" element={<WorkoutPage />} />
               <Route path="/abs" element={<AbsPage />} />
-              <Route path="/weight" element={<WeightTrackerPage />} />
-              <Route path="/measurements" element={<MeasurementsPage />} />
+              <Route path="/weight" element={<WeightAndBodyPage initialTab="weight" />} />
+              <Route path="/measurements" element={<WeightAndBodyPage initialTab="measurements" />} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/profile" element={<ProfilePage />} />

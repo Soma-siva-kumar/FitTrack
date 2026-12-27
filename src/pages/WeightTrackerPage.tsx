@@ -537,7 +537,7 @@ export const WeightTrackerPage: React.FC = () => {
                 <div>
                   <h4 className="font-bold text-white text-sm flex items-center gap-2">
                     <TrendingUp className="w-4 h-4 text-emerald-400" />
-                    Weight Gain Trajectory: Actual vs 82-Day Scientific Forecast
+                    Weight Gain Trajectory: Actual vs Scientific Forecast
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Target: Baseline 50.0 kg ➔ 53.5 kg by December 31, 2026 (+3.5 kg lean gain)
@@ -686,7 +686,7 @@ export const WeightTrackerPage: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  How Much Weight Will I Gain Following This 82-Day Plan?
+                  How Much Weight Will I Gain Following This Plan?
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Scientific metabolic calculations tailored to your baseline (Age 22, 168 cm, 50.0 kg).
@@ -712,7 +712,7 @@ export const WeightTrackerPage: React.FC = () => {
               </div>
 
               <div className="p-4 rounded-xl bg-charcoal-900 border border-charcoal-800 space-y-2">
-                <span className="text-xs font-semibold text-slate-400">3. Projected Total 82-Day Gain</span>
+                <span className="text-xs font-semibold text-slate-400">3. Projected Total Plan Gain</span>
                 <div className="text-2xl font-black text-emerald-400">+2.8 to +3.8 kg</div>
                 <p className="text-[11px] text-slate-400">
                   Target Finish Weight: <span className="text-white font-bold">53.0 – 53.8 kg</span> (Midpoint: <span className="text-purple-400 font-bold">53.5 kg</span>) on Dec 31, 2026.
@@ -763,7 +763,7 @@ export const WeightTrackerPage: React.FC = () => {
 
             {/* 82-Day Target Milestones Table */}
             <div className="space-y-3 pt-2">
-              <h4 className="font-bold text-white text-sm">82-Day Bi-Weekly Milestone Roadmap</h4>
+              <h4 className="font-bold text-white text-sm">Bi-Weekly Milestone Roadmap</h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead>

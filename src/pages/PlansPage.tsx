@@ -187,8 +187,8 @@ export const PlansPage: React.FC = () => {
           </div>
           <h3 className="text-base font-bold text-white">No Ongoing Plan Active</h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            The previous 82-day plan has been stopped. Pick any plan below — or create your own custom
-            plan — and it will appear here and on your Dashboard as your ongoing plan.
+            Pick any plan below — or create your own custom plan — and it will appear here and on
+            your Dashboard as your ongoing plan.
           </p>
         </div>
       )}

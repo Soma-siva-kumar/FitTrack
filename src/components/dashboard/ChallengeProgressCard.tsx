@@ -108,8 +108,8 @@ export const ChallengeProgressCard: React.FC = () => {
                 No Ongoing Plan Selected
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                The previous 82-day plan has been stopped. Choose any plan in{' '}
-                <strong className="text-slate-200">Plans</strong> to start tracking your journey.
+                Choose any plan in <strong className="text-slate-200">Plans</strong> to start
+                tracking your journey.
               </p>
             </div>
           </div>
