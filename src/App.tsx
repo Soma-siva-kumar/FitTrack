@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
@@ -6,6 +6,8 @@ import { BottomNav } from './components/common/BottomNav';
 import { DateHeader } from './components/common/DateHeader';
 import { Toast } from './components/common/Toast';
 import { CloudSetupModal } from './components/settings/CloudSetupModal';
+import { PhoneAuthModal } from './components/auth/PhoneAuthModal';
+import { useAuth } from './context/AuthContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { CheckinPage } from './pages/CheckinPage';
 import { FoodPage } from './pages/FoodPage';
@@ -18,12 +20,20 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { useFitness } from './context/FitnessContext';
 
-import { Flame } from 'lucide-react';
+import { Bell, Flame, X } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
-  const { isLoading } = useFitness();
+  const { isLoading, applyRemoteProfile } = useFitness();
+  const { userProfile, foregroundNotice, clearForegroundNotice } = useAuth();
+
+  // Automatically hydrate local fitness profile whenever Firestore user profile loads on login
+  useEffect(() => {
+    if (userProfile) {
+      applyRemoteProfile(userProfile);
+    }
+  }, [userProfile, applyRemoteProfile]);
 
   if (isLoading) {
     return (
@@ -80,6 +90,31 @@ export const App: React.FC = () => {
         isOpen={cloudModalOpen}
         onClose={() => setCloudModalOpen(false)}
       />
+
+      {/* Mobile Number OTP Login Modal */}
+      <PhoneAuthModal />
+
+      {/* Foreground FCM Notification Banner */}
+      {foregroundNotice && (
+        <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl bg-charcoal-900 border border-emerald-500/50 shadow-2xl p-4 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+            <Bell className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-white">{foregroundNotice.title}</p>
+            <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              {foregroundNotice.body}
+            </p>
+          </div>
+          <button
+            onClick={clearForegroundNotice}
+            aria-label="Dismiss notification"
+            className="text-slate-400 hover:text-white p-1"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

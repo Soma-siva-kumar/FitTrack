@@ -31,6 +31,7 @@ interface FitnessContextType {
   setSelectedDate: (date: string) => void;
   settings: UserSettings;
   updateSettings: (newSettings: UserSettings) => Promise<boolean>;
+  applyRemoteProfile: (profile: Partial<UserSettings>) => void;
   dailyProgress: DailyProgress;
   allDailyProgress: DailyProgress[];
   saveCheckin: (updates: Partial<DailyProgress>) => Promise<boolean>;
@@ -228,6 +229,14 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [dailyProgressList, measurements, settings]);
 
   // Actions
+  const applyRemoteProfile = useCallback((profile: Partial<UserSettings>) => {
+    setSettings((current) => {
+      const merged = { ...current, ...profile };
+      storageService.saveSettings(merged);
+      return merged;
+    });
+  }, []);
+
   const updateSettings = useCallback(async (newSettings: UserSettings): Promise<boolean> => {
     setIsSaving(true);
     try {
@@ -637,6 +646,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSelectedDate,
     settings,
     updateSettings,
+    applyRemoteProfile,
     dailyProgress: currentDailyProgress,
     allDailyProgress: dailyProgressList,
     saveCheckin,

@@ -5,6 +5,7 @@ import { DashboardCharts } from '../components/dashboard/DashboardCharts';
 import { QuickAddModal } from '../components/dashboard/QuickAddModal';
 import { DailyTimetableCard } from '../components/schedule/DailyTimetableCard';
 import { PlanConfigModal } from '../components/settings/PlanConfigModal';
+import { UserProfileBanner } from '../components/auth/UserProfileBanner';
 import { Utensils, Droplets, Dumbbell, Scale, Plus, AlertCircle, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -20,6 +21,9 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-16">
+      {/* Logged-in User Details & Logout Strip (shown automatically when signed in) */}
+      <UserProfileBanner />
+
       {/* Quick Action Floating Bar for fast entry */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-charcoal-900 border border-charcoal-800 shadow-md">
         <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">

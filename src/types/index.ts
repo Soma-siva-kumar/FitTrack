@@ -193,6 +193,7 @@ export interface DailyScheduleItem {
 }
 
 export interface UserSettings {
+  displayName?: string;
   age: number;
   heightCm: number;
   startingWeightKg: number;
@@ -270,4 +271,23 @@ export interface WeightGainProjection {
   currentWeekAvgGainKg: number;
   paceStatus: 'optimal' | 'lean_slow' | 'surplus_high';
   paceDescription: string;
+}
+
+export interface NotificationPreferences {
+  enabled: boolean;
+  channel: 'fcm_push';
+  phoneNumber: string | null;
+  fcmToken: string | null;
+  reminderTimes: string[]; // 24-hour "HH:MM" strings, e.g. ["07:00", "13:00", "18:00"]
+  timezone: string; // e.g. "Asia/Kolkata"
+  workoutReminders: boolean;
+  mealReminders: boolean;
+  waterReminders: boolean;
+  consentUpdatedAt: string;
+  lastSentSlot?: string | null;
+}
+
+export interface AuthUserSummary {
+  uid: string;
+  phoneNumber: string | null;
 }

@@ -13,8 +13,11 @@ import {
   Settings,
   X,
   Calendar,
+  LogOut,
+  Smartphone,
 } from 'lucide-react';
 import { useFitness } from '../../context/FitnessContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface Props {
   isOpen: boolean;
@@ -35,7 +38,14 @@ const navItems = [
 ];
 
 export const Sidebar: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { stats } = useFitness();
+  const { stats, settings, showToast } = useFitness();
+  const { user, preferences, openAuthModal, signOut } = useAuth();
+
+  const handleLogout = async () => {
+    await signOut();
+    onClose();
+    showToast('Logged out successfully.', 'info');
+  };
 
   return (
     <>
@@ -113,15 +123,61 @@ export const Sidebar: React.FC<Props> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Footer profile tag */}
-        <div className="p-4 border-t border-charcoal-800 text-xs text-slate-400 flex items-center justify-between">
-          <div>
-            <div className="font-semibold text-slate-300">82-Day Six-Pack</div>
-            <div className="text-[10px] text-slate-400">Oct 11 – Dec 31, 2026</div>
+        {/* Footer Account & Challenge Tag */}
+        <div className="p-4 border-t border-charcoal-800 space-y-3">
+          {user ? (
+            <div className="p-2.5 rounded-xl bg-charcoal-850 border border-charcoal-800 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">
+                    {settings.displayName || 'Verified Member'}
+                  </div>
+                  <div className="text-[11px] font-mono text-emerald-400 truncate">
+                    {user.phoneNumber}
+                  </div>
+                </div>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
+                    preferences.enabled
+                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                      : 'bg-charcoal-900 text-slate-400 border border-charcoal-700'
+                  }`}
+                >
+                  {preferences.enabled ? 'Alerts ON' : 'Alerts OFF'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full py-1.5 px-3 rounded-lg bg-charcoal-900 hover:bg-red-950/60 border border-charcoal-800 hover:border-red-800/60 text-slate-300 hover:text-red-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openAuthModal();
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-700/50 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Login with Mobile OTP</span>
+            </button>
+          )}
+
+          <div className="text-xs text-slate-400 flex items-center justify-between">
+            <div>
+              <div className="font-semibold text-slate-300">82-Day Six-Pack</div>
+              <div className="text-[10px] text-slate-400">Oct 11 – Dec 31, 2026</div>
+            </div>
+            <span className="text-xs px-2 py-0.5 rounded bg-charcoal-800 text-emerald-400 font-bold">
+              v1.0
+            </span>
           </div>
-          <span className="text-xs px-2 py-0.5 rounded bg-charcoal-800 text-emerald-400 font-bold">
-            v1.0
-          </span>
         </div>
       </aside>
     </>

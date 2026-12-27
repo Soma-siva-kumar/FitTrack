@@ -24,6 +24,8 @@
     "@netlify/functions": "^6.0.2",
     "canvas-confetti": "^1.9.4",
     "date-fns": "^4.4.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "googleapis": "^185.0.0",
     "lucide-react": "^1.55.0",
     "react": "^19.3.0",

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useFitness } from '../context/FitnessContext';
+import { useAuth } from '../context/AuthContext';
 import { UserSettings, FoodItem, WorkoutLogEntry, BodyMeasurementEntry } from '../types';
 import { exportToCSV } from '../services/excelExportService';
 import {
@@ -18,6 +19,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { CloudSetupModal } from '../components/settings/CloudSetupModal';
+import { NotificationSettingsCard } from '../components/settings/NotificationSettingsCard';
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -34,13 +36,26 @@ export const SettingsPage: React.FC = () => {
     isSaving,
   } = useFitness();
 
+  const { user, saveUserProfile } = useAuth();
   const [form, setForm] = useState<UserSettings>(settings);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [isTestingCloud, setIsTestingCloud] = useState(false);
 
+  // Keep form automatically synced when a logged-in user's profile loads from Firestore
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateSettings(form);
+    const ok = await updateSettings(form);
+    if (ok && user) {
+      try {
+        await saveUserProfile(form);
+      } catch (err) {
+        console.warn('Could not sync profile to Firestore:', err);
+      }
+    }
   };
 
   const handleTestCloud = async () => {
@@ -73,6 +88,9 @@ export const SettingsPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Mobile Login & Push Notifications Card */}
+      <NotificationSettingsCard />
 
       {/* Cloud Integration Status Card */}
       <div className="card-base p-5 space-y-4">
@@ -140,7 +158,17 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {/* Basic Profile */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">Full Name</label>
+            <input
+              type="text"
+              placeholder="Your name"
+              value={form.displayName || ''}
+              onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+              className="w-full bg-charcoal-850 border border-charcoal-800 rounded-lg p-2.5 text-white placeholder-slate-500"
+            />
+          </div>
           <div>
             <label className="block text-slate-300 font-medium mb-1">Age (Years)</label>
             <input
