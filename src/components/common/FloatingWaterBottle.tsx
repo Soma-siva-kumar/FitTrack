@@ -45,84 +45,94 @@ interface BottleSvgProps {
 
 const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix }) => {
   const clamped = Math.max(0, Math.min(100, percent));
-  // Bodybuilder silhouette spans y=14 (crown of head) down to y=208 (feet) -> 194px fill range
-  const bodyTop = 14;
-  const bodyBottom = 208;
+  // Neon bodybuilder silhouette spans y=20 (hair crown) down to y=236 (feet) -> 216px fill range
+  const bodyTop = 20;
+  const bodyBottom = 236;
   const maxLiquidHeight = bodyBottom - bodyTop;
   const liquidTopY = bodyBottom - (clamped / 100) * maxLiquidHeight;
-  const clipId = `bodybuilder-clip-${uidSuffix}`;
+  const clipId = `neon-bb-clip-${uidSuffix}`;
   const gradId = `water-grad-${uidSuffix}`;
+  const glowId = `neon-glow-${uidSuffix}`;
 
-  const w = size === 'lg' ? 186 : 96;
-  const h = size === 'lg' ? 228 : 118;
+  const w = size === 'lg' ? 210 : 108;
+  const h = size === 'lg' ? 248 : 128;
 
-  // Classic Front Double-Bicep Bodybuilder Silhouette (centered at x=90, viewBox 180x220)
-  const bodybuilderPath = [
-    // Head crown → right cheek → strong jawline
-    'M90 14 C101 14 107 22 107 32 C107 40 103 47 98 50',
-    // Thick neck & sloped trapezius muscle
-    'L100 56 C106 58 113 60 119 63',
-    // Right rounded deltoid cap → triceps sweep to elbow
-    'C129 61 139 65 144 73 L152 67',
-    // Right forearm flexing straight up into clenched fist
-    'C159 59 164 47 163 36 C163 29 157 25 151 27 C146 29 144 34 146 39',
-    'C144 46 141 51 137 54',
-    // Inner right forearm down → dramatic peaked bicep mound → armpit
-    'C134 49 128 48 122 54 C118 57 115 61 112 63',
-    'C116 69 120 77 120 84',
-    // Right wide flaring latissimus dorsi tapering sharply into tight waist
-    'C124 85 123 94 118 102 C113 111 109 119 107 126',
-    // Right hip & athletic shorts flare → outer quad sweep
-    'L114 139 C120 152 121 168 115 180 L117 196 C117 204 111 208 103 208',
-    'C98 208 96 205 97 200 L99 182 C96 172 95 160 93 152 L90 144',
-    // Mirror left leg & shorts
-    'L87 152 C85 160 84 172 81 182 L83 200 C84 205 82 208 77 208',
-    'C69 208 63 204 63 196 L65 180 C59 168 60 152 66 139 L73 126',
-    // Left tight waist flaring out to wide latissimus dorsi
-    'C71 119 67 111 62 102 C57 94 56 85 60 84',
-    // Left armpit → dramatic peaked bicep → raised forearm & fist
-    'C60 77 64 69 68 63 C65 61 62 57 58 54 C52 48 46 49 43 54',
-    'C39 51 36 46 34 39 C36 34 34 29 29 27 C23 25 17 29 17 36',
-    'C16 47 21 59 28 67 L36 73 C41 65 51 61 61 63',
-    // Left trapezius → thick neck → jaw → crown
-    'C67 60 74 58 80 56 L82 50 C77 47 73 40 73 32 C73 22 79 14 90 14 Z',
+  // Original bold double-bicep bodybuilder silhouette inspired by electric-blue neon line art (viewBox 220x250)
+  const bbPath = [
+    // Stylized hair crown → right side head → ear → strong chiseled jaw
+    'M110 20 C118 19 124 23 125 30 C127 32 128 36 125 40 C124 46 121 53 117 58',
+    // Thick right neck & trap slope → right rounded deltoid shoulder
+    'L119 63 C128 65 136 68 143 66 C152 63 160 66 164 73',
+    // Wide flared right arm out to elbow → arched forearm up to inward-turned clenched fist
+    'L172 64 C174 52 170 40 162 34 C159 29 151 28 146 32 C142 36 143 43 149 46',
+    'C152 46 155 44 157 42 C161 48 163 55 162 63',
+    // Right outer arm elbow sweep back along lower triceps & peaked bicep to armpit
+    'C172 64 181 74 181 86 C177 93 163 97 148 93 C144 96 140 100 137 104',
+    // Wide sweeping right latissimus dorsi tapering sharply into tight waist
+    'C140 112 136 122 129 130 C127 136 126 143 127 148',
+    // Right posing trunks flare → wide powerful quad sweep → knee → sculpted calf → planted foot
+    'L134 160 C141 174 142 190 136 202 L139 216 C140 223 143 228 148 232',
+    'C151 236 145 239 138 237 C132 235 129 229 127 222 C123 213 120 205 117 194',
+    'C115 184 114 176 112 169 L110 166',
+    // Mirror left leg, calf, knee, quad sweep & left posing trunks
+    'L108 169 C106 176 105 184 103 194 C100 205 97 213 93 222',
+    'C91 229 88 235 82 237 C75 239 69 236 72 232 C77 228 80 223 81 216',
+    'L84 202 C78 190 79 174 86 160 L93 148',
+    // Left tight waist → wide flaring latissimus dorsi → armpit
+    'C94 143 93 136 91 130 C84 122 80 112 83 104 C80 100 76 96 72 93',
+    // Wide flared left arm out to elbow → arched forearm up to inward-turned clenched fist
+    'C57 97 43 93 39 86 C39 74 48 64 58 63 C57 55 59 48 63 42',
+    'C65 44 68 46 71 46 C77 43 78 36 74 32 C69 28 61 29 58 34',
+    'C50 40 46 52 48 64 L56 73 C60 66 68 63 77 66 C84 68 92 65 101 63',
+    // Left neck & jaw → ear → hair spike crown
+    'L103 58 C99 53 96 46 95 40 C92 36 93 32 95 30 C96 23 102 19 110 20 Z',
   ].join(' ');
 
   return (
     <svg
       width={w}
       height={h}
-      viewBox="0 0 180 220"
+      viewBox="0 0 220 250"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="drop-shadow-[0_12px_28px_rgba(6,182,212,0.5)]"
+      className="drop-shadow-[0_0_22px_rgba(56,189,248,0.55)]"
     >
       <defs>
         <clipPath id={clipId}>
-          <path d={bodybuilderPath} />
+          <path d={bbPath} />
         </clipPath>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.96" />
-          <stop offset="45%" stopColor="#06b6d4" stopOpacity="0.96" />
-          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.98" />
+          <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.95" />
+          <stop offset="32%" stopColor="#38bdf8" stopOpacity="0.96" />
+          <stop offset="72%" stopColor="#0284c7" stopOpacity="0.97" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.98" />
         </linearGradient>
+        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <radialGradient id={`aura-${uidSuffix}`} cx="50%" cy="48%" r="48%">
-          <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Subtle energy aura behind bodybuilder */}
-      <ellipse cx="90" cy="112" rx="76" ry="90" fill={`url(#aura-${uidSuffix})`} />
+      {/* Ambient electric blue aura */}
+      <ellipse cx="110" cy="128" rx="92" ry="104" fill={`url(#aura-${uidSuffix})`} />
 
-      {/* Outer translucent bodybuilder shell */}
-      <path
-        d={bodybuilderPath}
-        fill="rgba(12, 18, 28, 0.82)"
-        stroke="rgba(103, 232, 249, 0.9)"
-        strokeWidth="2.8"
-        strokeLinejoin="round"
-      />
+      {/* Outer subtle neon lightning arcs near waist/lats (visible when hydrated) */}
+      {clamped >= 25 && (
+        <g stroke="#7dd3fc" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.72" filter={`url(#${glowId})`}>
+          <path d="M74 114 L64 123 L69 128 L57 139 L61 143 L49 154" />
+          <path d="M146 114 L156 123 L151 128 L161 139 L157 144 L167 153" />
+        </g>
+      )}
+
+      {/* Dark body base fill */}
+      <path d={bbPath} fill="rgba(5, 10, 18, 0.9)" />
 
       {/* Clipped Animated Water Liquid filling feet → head */}
       <g clipPath={`url(#${clipId})`}>
@@ -132,93 +142,123 @@ const WaterBottleGraphic: React.FC<BottleSvgProps> = ({ percent, size, uidSuffix
             transition: 'transform 750ms cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
-          {/* Back wave */}
+          {/* Back electric cyan wave */}
           <g className="animate-wave-slow">
             <path
-              d="M0 4 Q45 -8 90 4 T180 4 T270 4 T360 4 V225 H0 Z"
-              fill="rgba(34, 211, 238, 0.45)"
+              d="M0 4 Q55 -9 110 4 T220 4 T330 4 T440 4 V255 H0 Z"
+              fill="rgba(56, 189, 248, 0.45)"
             />
           </g>
-          {/* Front wave */}
+          {/* Front bold blue-white liquid wave */}
           <g className="animate-wave-fast">
             <path
-              d="M0 7 Q45 16 90 7 T180 7 T270 7 T360 7 V225 H0 Z"
+              d="M0 7 Q55 18 110 7 T220 7 T330 7 T440 7 V255 H0 Z"
               fill={`url(#${gradId})`}
             />
           </g>
-          {/* Rising bubbles inside liquid */}
+          {/* Rising bubbles inside the water */}
           {clamped > 5 && (
             <>
-              <circle cx="72" cy="40" r="3.2" fill="rgba(224,242,254,0.85)" className="animate-bubble" />
+              <circle cx="88" cy="44" r="3.4" fill="rgba(240,249,255,0.9)" className="animate-bubble" />
               <circle
-                cx="98"
-                cy="58"
-                r="2.6"
-                fill="rgba(224,242,254,0.75)"
+                cx="124"
+                cy="64"
+                r="2.8"
+                fill="rgba(224,242,254,0.85)"
                 className="animate-bubble"
-                style={{ animationDelay: '0.8s' }}
+                style={{ animationDelay: '0.7s' }}
               />
               <circle
-                cx="86"
-                cy="32"
-                r="2.2"
-                fill="rgba(224,242,254,0.7)"
+                cx="106"
+                cy="30"
+                r="2.4"
+                fill="rgba(240,249,255,0.8)"
                 className="animate-bubble"
-                style={{ animationDelay: '1.6s' }}
+                style={{ animationDelay: '1.5s' }}
               />
             </>
           )}
         </g>
 
-        {/* Sculpted Bodybuilder Anatomy Lines (crisp even when fully hydrated!) */}
-        {/* Sweatband / athletic hair line */}
-        <path d="M73 25 Q90 21 107 25" stroke="rgba(16,185,129,0.8)" strokeWidth="3" />
-        {/* Clavicle & Traps */}
-        <path d="M72 64 Q90 70 108 64" stroke="rgba(224,242,254,0.34)" strokeWidth="1.6" strokeLinecap="round" />
-        {/* Left & Right Pectoral Plates */}
-        <path
-          d="M65 78 Q77 88 89 81 Q103 88 115 78"
-          stroke="rgba(224,242,254,0.5)"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-        <line x1="90" y1="68" x2="90" y2="128" stroke="rgba(224,242,254,0.32)" strokeWidth="1.6" />
-        {/* 6-Pack Rectus Abdominis Grid */}
-        <path d="M78 96 Q90 99 102 96" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M79 106 Q90 109 101 106" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M80 116 Q90 119 100 116" stroke="rgba(224,242,254,0.36)" strokeWidth="1.5" strokeLinecap="round" />
-        {/* Obliques & V-Taper Iliac lines */}
-        <path d="M68 100 Q73 113 78 126" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M112 100 Q107 113 102 126" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
-        {/* Bicep separation curves */}
-        <path d="M40 58 Q48 64 56 61" stroke="rgba(224,242,254,0.34)" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M140 58 Q132 64 124 61" stroke="rgba(224,242,254,0.34)" strokeWidth="1.5" strokeLinecap="round" />
-        {/* Shorts waistband */}
-        <path d="M69 130 Q90 135 111 130" stroke="rgba(16,185,129,0.55)" strokeWidth="2.4" strokeLinecap="round" />
-        {/* Quad teardrop definition lines */}
-        <path d="M74 152 Q78 164 76 176" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M106 152 Q102 164 104 176" stroke="rgba(224,242,254,0.28)" strokeWidth="1.4" strokeLinecap="round" />
+        {/* Crisp electric white-blue anatomical line art (always sharp above liquid!) */}
+        <g stroke="#e0f2fe" strokeLinecap="round" strokeLinejoin="round" opacity="0.9">
+          {/* Hair & intense brow/eyes/nose */}
+          <path d="M97 30 Q105 24 114 27 Q120 25 123 30" strokeWidth="1.8" />
+          <path d="M101 38 L107 40 M119 38 L113 40" strokeWidth="1.8" />
+          <path d="M108 42 L107 48 L112 49" strokeWidth="1.3" />
+          <path d="M104 53 Q110 55 116 53" strokeWidth="1.3" />
+
+          {/* Traps & Collarbones */}
+          <path d="M91 71 Q101 66 110 73 Q119 66 129 71" strokeWidth="1.7" />
+          <path d="M101 58 Q103 65 107 69 M119 58 Q117 65 113 69" strokeWidth="1.4" />
+
+          {/* Deep sculpted Pectoral Chest Plates */}
+          <path d="M80 82 Q92 97 109 88" strokeWidth="2.3" />
+          <path d="M140 82 Q128 97 111 88" strokeWidth="2.3" />
+          <line x1="110" y1="76" x2="110" y2="128" strokeWidth="1.6" opacity="0.7" />
+
+          {/* Serratus / Rib arcs */}
+          <path d="M87 99 Q93 102 98 100 M91 107 Q96 109 100 107" strokeWidth="1.4" opacity="0.8" />
+          <path d="M133 99 Q127 102 122 100 M129 107 Q124 109 120 107" strokeWidth="1.4" opacity="0.8" />
+
+          {/* 6-Pack Abs & Oblique V-taper */}
+          <path d="M99 102 Q105 106 109 102 Q115 106 121 102" strokeWidth="1.7" />
+          <path d="M100 113 Q105 117 109 113 Q115 117 120 113" strokeWidth="1.7" />
+          <path d="M101 124 Q105 127 109 124 Q115 127 119 124" strokeWidth="1.6" />
+          <path d="M91 112 Q95 124 98 134" strokeWidth="1.4" opacity="0.75" />
+          <path d="M129 112 Q125 124 122 134" strokeWidth="1.4" opacity="0.75" />
+
+          {/* Peaked Bicep & Forearm muscle cuts */}
+          <path d="M55 77 Q66 70 76 78" strokeWidth="1.8" />
+          <path d="M51 86 Q61 91 71 86" strokeWidth="1.4" opacity="0.8" />
+          <path d="M165 77 Q154 70 144 78" strokeWidth="1.8" />
+          <path d="M169 86 Q159 91 149 86" strokeWidth="1.4" opacity="0.8" />
+
+          {/* Fists knuckle lines */}
+          <path d="M62 35 L69 39 M158 35 L151 39" strokeWidth="1.4" />
+
+          {/* Athletic Posing Trunks waistband + emblem */}
+          <path d="M92 142 Q110 148 128 142" strokeWidth="2.4" />
+          <path d="M91 148 Q110 154 129 148" strokeWidth="1.9" />
+          <ellipse cx="110" cy="148" rx="6" ry="3.2" fill="#0ea5e9" stroke="#e0f2fe" strokeWidth="1.4" />
+          <path d="M88 158 Q101 164 110 166 Q119 164 132 158" strokeWidth="1.7" />
+
+          {/* Quad lightning-like vein / muscle separation lines */}
+          <path d="M92 164 L96 177 L91 186 L96 196" stroke="#7dd3fc" strokeWidth="1.5" opacity="0.85" />
+          <path d="M128 164 L124 177 L129 186 L124 196" stroke="#7dd3fc" strokeWidth="1.5" opacity="0.85" />
+        </g>
       </g>
+
+      {/* Glowing bold blue-white outer neon outline */}
+      <path
+        d={bbPath}
+        fill="none"
+        stroke="#e0f2fe"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+        filter={`url(#${glowId})`}
+      />
 
       {/* Center percentage badge inside large hero bodybuilder */}
       {size === 'lg' && (
         <g>
           <rect
-            x="64"
-            y="95"
-            width="52"
-            height="24"
-            rx="12"
-            fill="rgba(8, 11, 16, 0.72)"
-            stroke="rgba(103, 232, 249, 0.6)"
-            strokeWidth="1.4"
+            x="80"
+            y="108"
+            width="60"
+            height="26"
+            rx="13"
+            fill="rgba(5, 10, 18, 0.84)"
+            stroke="#7dd3fc"
+            strokeWidth="1.6"
+            filter={`url(#${glowId})`}
           />
           <text
-            x="90"
-            y="112"
+            x="110"
+            y="126"
             textAnchor="middle"
-            fill="#ffffff"
-            fontSize="14"
+            fill="#f0f9ff"
+            fontSize="15"
             fontWeight="900"
           >
             {Math.round(clamped)}%
