@@ -196,6 +196,104 @@ export const FloatingWaterBottle: React.FC = () => {
   const [activeAlertTime, setActiveAlertTime] = useState<string | null>(null);
   const notifiedTimesRef = useRef<Set<string>>(new Set());
 
+  // Draggable position state (persisted in localStorage, clamped to viewport)
+  const POS_STORAGE_KEY = 'ft82_water_bottle_pos';
+  const [bottlePos, setBottlePos] = useState<{ x: number; y: number }>(() => {
+    if (typeof window === 'undefined') return { x: 24, y: 24 };
+    try {
+      const saved = localStorage.getItem(POS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { x?: number; y?: number };
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          return {
+            x: Math.max(8, Math.min(window.innerWidth - 110, parsed.x)),
+            y: Math.max(8, Math.min(window.innerHeight - 135, parsed.y)),
+          };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      x: Math.max(12, window.innerWidth - 120),
+      y: Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 200 : 150)),
+    };
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+
+  // Keep bottle inside viewport if window is resized or rotated
+  useEffect(() => {
+    const clampToViewport = () => {
+      setBottlePos((prev) => ({
+        x: Math.max(8, Math.min(window.innerWidth - 106, prev.x)),
+        y: Math.max(8, Math.min(window.innerHeight - 130, prev.y)),
+      }));
+    };
+    window.addEventListener('resize', clampToViewport);
+    return () => window.removeEventListener('resize', clampToViewport);
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    // Only drag on primary button / touch
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      originX: bottlePos.x,
+      originY: bottlePos.y,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    const dx = e.clientX - state.startClientX;
+    const dy = e.clientY - state.startClientY;
+    if (!state.moved && Math.hypot(dx, dy) > 6) {
+      state.moved = true;
+      setIsDragging(true);
+    }
+    if (state.moved) {
+      const nextX = Math.max(8, Math.min(window.innerWidth - 106, state.originX + dx));
+      const nextY = Math.max(8, Math.min(window.innerHeight - 130, state.originY + dy));
+      setBottlePos({ x: nextX, y: nextY });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore if already released
+    }
+    const wasDrag = state.moved;
+    dragStateRef.current = null;
+    setIsDragging(false);
+
+    if (wasDrag) {
+      try {
+        localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(bottlePos));
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      setPanelOpen(true);
+    }
+  };
+
   const config: WaterPlanConfig = useMemo(() => {
     const saved = settings.waterPlanConfig;
     return {
@@ -380,9 +478,27 @@ export const FloatingWaterBottle: React.FC = () => {
 
   return (
     <>
-      {/* Timed In-App Water Notification Banner */}
+      {/* Timed In-App Water Notification Banner (positioned near the dragged bottle) */}
       {activeAlertTime && config.notificationsEnabled && (
-        <div className="fixed bottom-44 md:bottom-32 right-4 sm:right-6 z-50 w-72 rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-cyan-500/60 shadow-glow-cyan p-3.5 space-y-2.5 animate-modal-in">
+        <div
+          style={{
+            left: Math.max(
+              12,
+              Math.min(
+                (typeof window !== 'undefined' ? window.innerWidth : 1200) - 300,
+                bottlePos.x - 180
+              )
+            ),
+            top:
+              bottlePos.y > 140
+                ? bottlePos.y - 122
+                : Math.min(
+                    (typeof window !== 'undefined' ? window.innerHeight : 800) - 130,
+                    bottlePos.y + 128
+                  ),
+          }}
+          className="fixed z-50 w-72 rounded-2xl bg-charcoal-900/95 backdrop-blur-xl border border-cyan-500/60 shadow-glow-cyan p-3.5 space-y-2.5 animate-modal-in"
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-cyan-500/20 flex items-center justify-center">
@@ -424,16 +540,26 @@ export const FloatingWaterBottle: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Animated Water Bottle Trigger */}
+      {/* Draggable Floating Animated Water Bottle Trigger */}
       <button
         type="button"
-        onClick={() => setPanelOpen(true)}
-        aria-label="Open water intake tracker"
-        title="Click to open water intake page, timings & alerts"
-        className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 group flex flex-col items-center focus:outline-none"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        style={{
+          left: `${bottlePos.x}px`,
+          top: `${bottlePos.y}px`,
+          touchAction: 'none',
+        }}
+        aria-label="Drag or click to open water intake tracker"
+        title="Drag anywhere • Click to open water tracker"
+        className={`fixed z-40 group flex flex-col items-center focus:outline-none select-none ${
+          isDragging ? 'cursor-grabbing scale-105' : 'cursor-grab'
+        }`}
       >
         {dueSlot && !activeAlertTime && config.notificationsEnabled && (
-          <span className="mb-1 px-2.5 py-0.5 rounded-full bg-cyan-500 text-charcoal-950 text-[10px] font-black shadow-glow-cyan animate-bounce whitespace-nowrap">
+          <span className="mb-1 px-2.5 py-0.5 rounded-full bg-cyan-500 text-charcoal-950 text-[10px] font-black shadow-glow-cyan animate-bounce whitespace-nowrap pointer-events-none">
             Drink {perSlotMl}ml!
           </span>
         )}
@@ -442,11 +568,11 @@ export const FloatingWaterBottle: React.FC = () => {
             dueSlot
               ? 'border-cyan-400 shadow-glow-cyan'
               : 'border-cyan-500/35 group-hover:border-cyan-400/80'
-          } transition-all animate-bottle-bob group-hover:scale-105`}
+          } ${isDragging ? 'shadow-glow-cyan' : 'animate-bottle-bob group-hover:scale-105'} transition-shadow pointer-events-none`}
         >
           <WaterBottleGraphic percent={fillPercent} size="sm" uidSuffix="fab" />
         </div>
-        <span className="mt-1 px-2 py-0.5 rounded-full bg-charcoal-950/90 border border-cyan-500/40 text-[10px] font-mono font-bold text-cyan-300 shadow">
+        <span className="mt-1 px-2 py-0.5 rounded-full bg-charcoal-950/90 border border-cyan-500/40 text-[10px] font-mono font-bold text-cyan-300 shadow pointer-events-none whitespace-nowrap">
           {consumedLiters}L / {config.dailyTargetLiters}L • {fillPercent}%
         </span>
       </button>
